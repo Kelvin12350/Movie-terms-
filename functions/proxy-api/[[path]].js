@@ -1,7 +1,7 @@
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const targetPath = url.pathname.replace(/^\/proxy-api/, "") || "/";
-  const targetUrl = `http://app.brevo.host:2632${targetPath}${url.search}`;
+  const targetUrl = `http://speed.brevohost.space:2632${targetPath}${url.search}`;
 
   const headers = new Headers(context.request.headers);
   headers.delete("host");
