@@ -1,1395 +1,1545 @@
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CineBase API | Developer Portal</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineZone — Movies, TV Series &amp; Anime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <!-- Paystack Inline Script -->
-  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              400: '#818cf8',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              900: '#312e81',
-            },
-            slate: {
-              50: '#f8fafc',
-              100: '#f1f5f9',
-              200: '#e2e8f0',
-              300: '#cbd5e1',
-              400: '#94a3b8',
-              500: '#64748b',
-              600: '#475569',
-              700: '#334155',
-              800: '#1e293b',
-              900: '#0f172a',
-            }
+            obsidian: '#090b10',
+            surface: '#111520',
+            card: '#151a28',
+            cyan: { accent: '#00e5ff' },
+            amber: { accent: '#ffb020' }
           }
         }
       }
-    }
+    };
   </script>
   <style>
-    /* Fixed layout ensures no mobile browser clipping */
-    body { background-color: #f8fafc; color: #0f172a; overflow: hidden; }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    
-    /* Code Block Styling */
-    .code-window { background: #0f172a; border-radius: 0.75rem; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
-    .code-header { background: #1e293b; padding: 0.5rem 1rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: #94a3b8; border-bottom: 1px solid #334155; }
-    .code-body { padding: 1rem; color: #e2e8f0; font-size: 0.8125rem; line-height: 1.6; overflow-x: auto; }
-    .syntax-method { color: #818cf8; font-weight: bold; }
-    .syntax-url { color: #a7f3d0; }
-    .syntax-string { color: #fcd34d; }
-    .syntax-comment { color: #64748b; font-style: italic; }
-    
-    .fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    
-    .loader {
-      border: 3px solid rgba(99, 102, 241, 0.1);
-      border-left-color: #6366f1;
-      border-radius: 50%;
-      width: 20px;
-      height: 20px;
-      animation: spin 1s linear infinite;
+    :root {
+      --bg-obsidian: #090b10;
+      --bg-surface: #111520;
+      --accent-cyan: #00e5ff;
+      --accent-amber: #ffb020;
     }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(17, 21, 32, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-strong {
+      background: rgba(12, 15, 24, 0.9);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hero-vignette {
+      background:
+        linear-gradient(90deg, #090b10 0%, rgba(9,11,16,0.84) 42%, rgba(9,11,16,0.18) 100%),
+        linear-gradient(0deg, #090b10 0%, rgba(9,11,16,0.25) 45%, rgba(9,11,16,0.6) 100%);
+    }
+    .poster-card:hover .poster-overlay { opacity: 1; transform: translateY(0); }
+    .poster-overlay { opacity: 0; transform: translateY(6px); transition: all 0.22s ease; }
+    .shimmer {
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
   </style>
 </head>
-<!-- Absolute inset-0 guarantees the portal fits exactly to the mobile screen without hiding the header -->
-<body class="absolute inset-0 w-full flex flex-col font-sans antialiased selection:bg-brand-100 selection:text-brand-700 bg-slate-50">
+<body class="min-h-screen flex flex-col selection:bg-cyan-400/30 selection:text-cyan-200">
 
-  <!-- ================= AUTHENTICATION VIEW ================= -->
-  <div id="auth-view" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-50 px-4">
-    <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-40"></div>
-    
-    <div class="w-full max-w-md p-8 md:p-10 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative z-10 fade-in">
-      <div class="text-center mb-8">
-        <div class="w-14 h-14 rounded-2xl bg-brand-50 flex items-center justify-center mx-auto mb-5 border border-brand-100">
-          <i class="fa-solid fa-code text-brand-600 text-2xl"></i>
-        </div>
-        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CineBase API</h1>
-        <p class="text-sm text-slate-500 mt-2">Sign in to manage your API infrastructure.</p>
+  <!-- Sticky Glassmorphic Header -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-6 shrink-0">
+        <button id="brand-home-btn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <svg class="w-5 h-5 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight text-white">Cine<span class="text-cyan-400">Zone</span></span>
+            <span class="hidden sm:inline-block ml-1.5 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">VPS</span>
+          </div>
+        </button>
+
+        <!-- Desktop Nav -->
+        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium" id="desktop-nav">
+          <button data-nav="home" class="nav-btn px-3 py-1.5 rounded-lg text-white bg-white/10 transition">Home</button>
+          <button data-nav="trending" class="nav-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition">Trending</button>
+          <button data-nav="movies" class="nav-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition">Movies</button>
+          <button data-nav="tv" class="nav-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition">TV Series</button>
+          <button data-nav="anime" class="nav-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition">Anime</button>
+          <button data-nav="mylist" class="nav-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition">My List</button>
+        </nav>
       </div>
 
-      <div id="auth-error" class="hidden mb-6 p-4 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600 text-center font-medium"></div>
+      <!-- Search + Actions -->
+      <div class="flex items-center gap-2.5 flex-1 max-w-md justify-end">
+        <div class="relative flex-1">
+          <form id="search-form" class="relative flex items-center">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              autocomplete="off"
+              placeholder="Search movies, series, anime..."
+              class="w-full bg-white/5 hover:bg-white/[0.08] focus:bg-slate-900/90 text-sm text-white placeholder-slate-400 pl-9 pr-8 py-2 rounded-xl border border-white/10 focus:border-cyan-400/60 focus:outline-none transition"
+            />
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 text-slate-400 hover:text-white text-xs">✕</button>
+          </form>
 
-      <form id="auth-form" class="space-y-5">
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address</label>
-          <input type="email" id="email" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-50 transition-all placeholder-slate-400" placeholder="developer@company.com">
+          <!-- Autocomplete Dropdown -->
+          <div id="suggest-dropdown" class="hidden absolute left-0 right-0 mt-2 glass-strong rounded-2xl shadow-2xl overflow-hidden z-50 max-h-96 overflow-y-auto"></div>
         </div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
-          <input type="password" id="password" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-50 transition-all placeholder-slate-400" placeholder="••••••••">
-        </div>
-        
-        <button type="submit" id="auth-submit" class="w-full py-3.5 mt-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
-          <span>Continue</span>
+
+        <button id="open-diag-btn" title="API Diagnostics &amp; Settings" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span class="hidden sm:inline">API</span>
         </button>
-      </form>
+      </div>
+    </div>
 
-      <p class="text-sm text-slate-500 text-center mt-8 leading-relaxed">
-        By continuing, you agree to our <a href="#" class="text-brand-600 hover:underline">Terms of Service</a>. Account created automatically if new.
-      </p>
+    <!-- Mobile Nav Strip -->
+    <div class="flex lg:hidden items-center gap-1.5 px-4 pb-2.5 overflow-x-auto no-scrollbar text-xs font-medium" id="mobile-nav">
+      <button data-nav="home" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-white bg-white/10">Home</button>
+      <button data-nav="trending" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">Trending</button>
+      <button data-nav="movies" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">Movies</button>
+      <button data-nav="tv" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">TV Series</button>
+      <button data-nav="anime" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">Anime</button>
+      <button data-nav="mylist" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">My List</button>
+    </div>
+  </header>
+
+  <!-- Fallback / Demo Mode Banner -->
+  <div id="fallback-banner" class="hidden bg-amber-500/15 border-b border-amber-400/30 text-amber-200 text-xs sm:text-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-amber-300">Demo / Fallback Mode:</span>
+        <span id="fallback-reason">VPS API unreachable or CORS-blocked. Showing sample catalog &amp; preview streams.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="retry-api-btn" class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 font-semibold transition">Retry API</button>
+        <button id="banner-diag-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-semibold transition">Configure Base URL</button>
+      </div>
     </div>
   </div>
 
-  <!-- ================= DASHBOARD VIEW ================= -->
-  <div id="dashboard-view" class="hidden absolute inset-0 w-full flex bg-slate-50 overflow-hidden">
-    
-   <!-- Mobile Sidebar Overlay -->
-<div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
 
-    <!-- Sidebar -->
-    <aside id="sidebar" class="fixed lg:relative inset-y-0 left-0 w-64 border-r border-slate-200 bg-white flex flex-col z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none">
-      <div class="h-16 flex items-center justify-between px-6 border-b border-slate-100 flex-shrink-0">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center border border-brand-100">
-            <i class="fa-solid fa-code text-brand-600 text-sm"></i>
-          </div>
-          <span class="text-base font-bold text-slate-900 tracking-tight">CineBase</span>
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-10">
+
+    <!-- Hero Carousel (Shown on Home) -->
+    <section id="hero-section" class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl min-h-[380px] sm:min-h-[480px] lg:min-h-[540px] bg-surface">
+      <div id="hero-slides" class="relative w-full h-full min-h-[380px] sm:min-h-[480px] lg:min-h-[540px]"></div>
+      <button id="hero-prev" aria-label="Previous slide" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full glass hover:bg-white/15 items-center justify-center text-white transition z-20">‹</button>
+      <button id="hero-next" aria-label="Next slide" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full glass hover:bg-white/15 items-center justify-center text-white transition z-20">›</button>
+      <div id="hero-dots" class="absolute bottom-4 right-6 flex items-center gap-2 z-20"></div>
+    </section>
+
+    <!-- Search Results View -->
+    <section id="search-section" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Search Results</h2>
+          <p id="search-meta" class="text-sm text-slate-400"></p>
         </div>
-        <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 p-2">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="search-prev-page" class="px-3 py-1.5 rounded-xl glass text-sm disabled:opacity-40">Prev</button>
+          <span id="search-page-label" class="text-sm text-slate-300 px-2">Page 1</span>
+          <button id="search-next-page" class="px-3 py-1.5 rounded-xl glass text-sm disabled:opacity-40">Next</button>
+        </div>
+      </div>
+      <div id="search-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+    </section>
+
+    <!-- Home Discovery Sections -->
+    <div id="home-sections" class="space-y-10">
+      <!-- Continue Watching / History -->
+      <section id="history-section" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-6 rounded-full bg-amber-400"></span>
+            Continue Watching
+          </h2>
+          <button id="clear-history-btn" class="text-xs text-slate-400 hover:text-rose-400 transition">Clear History</button>
+        </div>
+        <div id="history-row" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
+      </section>
+
+      <!-- Trending Now -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-6 rounded-full bg-cyan-400"></span>
+            Trending Now
+          </h2>
+          <button data-jump-nav="trending" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Explore All →</button>
+        </div>
+        <div id="trending-row" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
+      </section>
+
+      <!-- Movies Row -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-6 rounded-full bg-blue-400"></span>
+            Featured Movies
+          </h2>
+          <button data-jump-nav="movies" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Browse Movies →</button>
+        </div>
+        <div id="movies-row" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
+      </section>
+
+      <!-- TV Series Row -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-6 rounded-full bg-purple-400"></span>
+            TV Series
+          </h2>
+          <button data-jump-nav="tv" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Browse TV →</button>
+        </div>
+        <div id="tv-row" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
+      </section>
+
+      <!-- Anime Row -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-6 rounded-full bg-amber-400"></span>
+            Anime &amp; Animation
+          </h2>
+          <button data-jump-nav="anime" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Browse Anime →</button>
+        </div>
+        <div id="anime-row" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
+      </section>
+    </div>
+
+    <!-- Catalog Browser Section (Movies / TV / Anime / Trending) -->
+    <section id="catalog-section" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass rounded-2xl p-4">
+        <div>
+          <h2 id="catalog-title" class="text-2xl font-bold text-white">Catalog</h2>
+          <p id="catalog-subtitle" class="text-sm text-slate-400">Browse paginated titles from MovieBox VPS</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-white/5 p-1 border border-white/10" id="catalog-tabs">
+            <button data-tab="movies" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400 text-slate-950">Movies</button>
+            <button data-tab="tv" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">TV Series</button>
+            <button data-tab="animation" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">Anime</button>
+          </div>
+          <select id="catalog-sort" class="bg-slate-900 text-sm text-white px-3 py-2 rounded-xl border border-white/10 focus:border-cyan-400 focus:outline-none">
+            <option value="NEWEST">Newest</option>
+            <option value="POPULAR">Most Popular</option>
+            <option value="RATING">Highest Rated</option>
+          </select>
+        </div>
       </div>
 
-      <div class="p-4 flex-1 overflow-y-auto custom-scrollbar space-y-1.5">
-        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3 mt-2 px-3">Menu</div>
-        
-        <button onclick="switchView('getstarted')" id="nav-getstarted" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-rocket w-4 text-center"></i> Get Started
-        </button>
-        <button onclick="switchView('overview')" id="nav-overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-chart-line w-4 text-center"></i> Stats Overview
-        </button>
-        <button onclick="switchView('wallet')" id="nav-wallet" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-wallet w-4 text-center"></i> Billing & Wallet
-        </button>
-        <button onclick="switchView('apikeys')" id="nav-apikeys" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-key w-4 text-center"></i> API Keys
-        </button>
-        <button onclick="switchView('tester')" id="nav-tester" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-vial w-4 text-center"></i> API Sandbox (Test)
-        </button>
-        <button onclick="switchView('docs')" id="nav-docs" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-          <i class="fa-solid fa-book w-4 text-center"></i> Documentation
-        </button>
+      <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button id="catalog-prev" class="px-4 py-2 rounded-xl glass text-sm font-medium hover:bg-white/10 disabled:opacity-40 transition">← Previous</button>
+        <span id="catalog-page-info" class="text-sm text-slate-300 font-medium px-3">Page 1</span>
+        <button id="catalog-next" class="px-4 py-2 rounded-xl glass text-sm font-medium hover:bg-white/10 disabled:opacity-40 transition">Next →</button>
+      </div>
+    </section>
+
+    <!-- My List Section -->
+    <section id="mylist-section" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-white">My List</h2>
+          <p class="text-sm text-slate-400">Saved locally in your browser</p>
+        </div>
+        <button id="clear-mylist-btn" class="px-3 py-1.5 rounded-xl glass text-xs text-rose-300 hover:bg-rose-500/20 transition">Clear List</button>
+      </div>
+      <div id="mylist-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-surface/60 mt-12">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div>CineZone • MovieBox VPS Client • All-in-one <code class="text-cyan-300">index.html</code></div>
+      <div class="flex items-center gap-4">
+        <span id="footer-api-url" class="truncate max-w-[260px]">http://zone.brevohost.space:2581</span>
+        <button id="footer-diag-btn" class="text-cyan-400 hover:underline font-medium">Diagnostics</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Title Detail Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto glass-strong rounded-3xl overflow-hidden shadow-2xl my-4 relative">
+      <button id="close-detail-btn" aria-label="Close detail" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full glass hover:bg-white/20 flex items-center justify-center text-white text-lg">✕</button>
+
+      <div id="detail-backdrop-wrap" class="relative h-56 sm:h-72 bg-slate-900">
+        <img id="detail-backdrop" src="" alt="" class="w-full h-full object-cover opacity-55" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0c0f18] via-[#0c0f18]/40 to-transparent"></div>
       </div>
 
-      <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex-shrink-0">
-        <div class="flex items-center gap-3 px-2 py-2">
-          <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center border border-slate-200 shadow-sm flex-shrink-0">
-            <i class="fa-regular fa-user text-slate-500 text-sm"></i>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p id="user-email" class="text-sm font-semibold text-slate-900 truncate">user@example.com</p>
-            <p class="text-xs text-slate-500 font-medium">Developer Plan</p>
-          </div>
-        </div>
-        <button onclick="logout()" class="w-full mt-3 py-2 rounded-lg bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 text-sm font-semibold border border-slate-200 hover:border-red-100 transition-colors shadow-sm">
-          Sign Out
-        </button>
-      </div>
-    </aside>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col min-w-0 relative h-full bg-slate-50">
-      
-      <!-- Top Header (Flex-none guarantees it never gets hidden or pushed out) -->
-      <header id="main-header" class="flex-none h-16 flex items-center justify-between px-4 lg:px-10 border-b border-slate-200 bg-white z-30 shadow-sm">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleSidebar()" class="lg:hidden flex items-center justify-center text-slate-600 hover:text-slate-900 p-2 -ml-2 rounded-lg hover:bg-slate-100 bg-white border border-slate-200 shadow-sm">
-            <i class="fa-solid fa-bars text-lg"></i>
-          </button>
-          <h2 id="header-title" class="text-lg lg:text-xl font-bold text-slate-900 tracking-tight">Overview</h2>
-        </div>
-        <div class="flex items-center gap-3 lg:gap-5">
-          <span class="hidden sm:flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Systems Operational
-          </span>
-          <a href="https://api.globalmovie.site/" target="_blank" class="text-xs lg:text-sm font-medium text-slate-500 hover:text-brand-600 transition-colors flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap">
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] lg:text-xs"></i> Base URL
-          </a>
-        </div>
-      </header>
-
-      <!-- Scrollable Content Viewport -->
-      <div class="flex-1 w-full overflow-y-auto custom-scrollbar p-4 lg:p-10 relative">
-
-        <!-- ================= 0. GET STARTED VIEW ================= -->
-        <div id="view-getstarted" class="view-section fade-in max-w-6xl mx-auto hidden pb-20">
-          <div class="mb-10 text-center lg:text-left">
-            <h1 class="text-3xl lg:text-4xl font-black text-slate-900 mb-3 tracking-tight">Welcome to CineBase API</h1>
-            <p class="text-base text-slate-600 leading-relaxed max-w-3xl mx-auto lg:mx-0">
-              Integrate the world's most robust video catalog into your app. CineBase operates on a flexible <strong>Freemium</strong> model designed for developers.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            
-            <!-- Free Endpoints Card -->
-            <div class="bg-white rounded-2xl p-6 lg:p-8 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col">
-              <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center mb-6 border border-emerald-100">
-                <i class="fa-solid fa-lock-open text-emerald-600 text-xl"></i>
-              </div>
-              <h2 class="text-xl font-bold text-slate-900 mb-2">Free Metadata Data</h2>
-              <p class="text-sm text-slate-600 mb-6 flex-1">
-                You do <strong>not</strong> need an API key to access our vast database of movie details, search, trending lists, and subtitles.
-              </p>
-              <div class="space-y-2 mb-8">
-                <div class="flex items-center gap-2 text-sm text-slate-700 font-medium"><i class="fa-solid fa-check text-emerald-500"></i> Search Catalog</div>
-                <div class="flex items-center gap-2 text-sm text-slate-700 font-medium"><i class="fa-solid fa-check text-emerald-500"></i> Trending & Details</div>
-                <div class="flex items-center gap-2 text-sm text-slate-700 font-medium"><i class="fa-solid fa-check text-emerald-500"></i> TV Episode Matrix</div>
-                <div class="flex items-center gap-2 text-sm text-slate-700 font-medium"><i class="fa-solid fa-check text-emerald-500"></i> Multi-language Subtitles</div>
-              </div>
-              <button onclick="switchView('docs')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-xl transition-colors">
-                View Free Endpoints Docs
+      <div class="p-5 sm:p-8 -mt-20 relative z-10 space-y-6">
+        <div class="flex flex-col sm:flex-row gap-5">
+          <img id="detail-poster" src="" alt="" class="w-32 sm:w-40 aspect-[2/3] object-cover rounded-2xl border border-white/15 shadow-xl shrink-0 bg-slate-900" />
+          <div class="space-y-3 flex-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="detail-type" class="px-2.5 py-1 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 font-semibold uppercase">Movie</span>
+              <span id="detail-rating" class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 font-semibold">★ 8.2</span>
+              <span id="detail-year" class="text-slate-400">2025</span>
+            </div>
+            <h2 id="detail-title" class="text-2xl sm:text-3xl font-extrabold text-white">Title</h2>
+            <p id="detail-synopsis" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="detail-play-btn" class="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm flex items-center gap-2 transition">
+                ▶ Watch Now
+              </button>
+              <button id="detail-trailer-btn" class="px-4 py-2.5 rounded-xl glass hover:bg-white/15 text-white font-semibold text-sm transition">
+                Trailer
+              </button>
+              <button id="detail-mylist-btn" class="px-4 py-2.5 rounded-xl glass hover:bg-white/15 text-white font-semibold text-sm transition">
+                + My List
               </button>
             </div>
-
-            <!-- Secured Endpoints Card -->
-            <div class="bg-slate-900 rounded-2xl p-6 lg:p-8 border border-slate-800 shadow-lg relative overflow-hidden flex flex-col">
-              <div class="absolute -right-10 -top-10 opacity-5"><i class="fa-solid fa-shield-halved text-9xl text-white"></i></div>
-              <div class="w-12 h-12 rounded-xl bg-brand-900 flex items-center justify-center mb-6 border border-brand-700 relative z-10">
-                <i class="fa-solid fa-play text-brand-400 text-xl"></i>
-              </div>
-              <h2 class="text-xl font-bold text-white mb-2 relative z-10">Secured Video Proxy</h2>
-              <p class="text-sm text-slate-400 mb-6 flex-1 relative z-10">
-                Streaming high-bandwidth MP4/M3U8 video files and forcing direct file downloads <strong>requires an API Key</strong> passed securely via the URL.
-              </p>
-              <div class="space-y-2 mb-8 relative z-10">
-                <div class="flex items-center gap-2 text-sm text-slate-300 font-medium"><i class="fa-solid fa-key text-brand-500"></i> Inline Video Streaming</div>
-                <div class="flex items-center gap-2 text-sm text-slate-300 font-medium"><i class="fa-solid fa-key text-brand-500"></i> Direct MP4 Downloads</div>
-                <div class="flex items-center gap-2 text-sm text-slate-300 font-medium"><i class="fa-solid fa-key text-brand-500"></i> CORS Bypassing</div>
-              </div>
-              <div class="flex flex-col sm:flex-row gap-3 relative z-10 mt-auto">
-                <button onclick="switchView('apikeys')" class="flex-1 py-3 bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-500/20">
-                  Get API Key
-                </button>
-                <button onclick="switchView('docs')" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors border border-slate-700">
-                  Read Docs
-                </button>
-              </div>
-            </div>
-
           </div>
         </div>
 
-        <!-- ================= 1. WALLET / BILLING VIEW ================= -->
-        <div id="view-wallet" class="view-section fade-in max-w-4xl mx-auto hidden pb-20">
-          <div class="mb-8">
-            <h1 class="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">Billing & Wallet</h1>
-            <p class="text-sm text-slate-500 mt-1">Manage your Pay-As-You-Go proxy streaming balance.</p>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <!-- Balance Card -->
-            <div class="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-lg relative overflow-hidden flex flex-col justify-between">
-              <div class="absolute -right-4 -bottom-4 opacity-10"><i class="fa-solid fa-wallet text-9xl text-white"></i></div>
-              <div>
-                <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-2 relative z-10">Available Balance</h3>
-                <div class="flex items-baseline gap-1 relative z-10">
-                  <span class="text-2xl font-bold text-emerald-400">₦</span>
-                  <span id="wallet-balance" class="text-4xl lg:text-5xl font-black text-white tracking-tight">0.00</span>
-                </div>
-              </div>
-              
-              <!-- Quick Top-Up Options -->
-              <div class="mt-8 relative z-10">
-                <div class="flex gap-2">
-                  <button onclick="initiatePaystack(1000)" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors border border-slate-700">₦1,000</button>
-                  <button onclick="initiatePaystack(5000)" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors border border-slate-700">₦5,000</button>
-                  <button onclick="initiatePaystack(10000)" class="flex-1 py-3 bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-500/20">₦10,000</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Usage Limits Card -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider">Current Month Usage</h3>
-                  <span id="tier-badge" class="text-xs font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded border border-brand-100">Free Tier Active</span>
-                </div>
-                <div class="flex items-end gap-2 mb-4">
-                  <span id="usage-current" class="text-4xl font-black text-slate-900 tracking-tight">0</span>
-                  <span class="text-sm font-semibold text-slate-400 mb-1">/ 200 free requests</span>
-                </div>
-                
-                <div class="w-full bg-slate-100 rounded-full h-2 mb-2 overflow-hidden">
-                  <div id="usage-bar" class="bg-brand-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-                <p class="text-xs text-slate-500">Only <strong>/dl</strong> and <strong>/stream</strong> endpoints count towards usage.</p>
-              </div>
-
-              <div class="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-100">
-                <h4 class="text-xs font-bold text-slate-900 mb-1">Pay-As-You-Go Rates</h4>
-                <p class="text-xs text-slate-600">After 200 free requests, your wallet is billed exactly <strong>₦50.00 per streaming request</strong>. If your balance drops below ₦50, proxy requests will be blocked with a 402 Error.</p>
-              </div>
-            </div>
-          </div>
+        <!-- Trailer Embed Area -->
+        <div id="detail-trailer-box" class="hidden rounded-2xl overflow-hidden border border-white/10 bg-black aspect-video">
+          <iframe id="detail-trailer-iframe" class="w-full h-full" allowfullscreen allow="autoplay; encrypted-media"></iframe>
         </div>
-        <!-- API Base URL Change Warning Modal -->
-<div id="base-url-warning-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm px-4">
-  <div class="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 border border-amber-200 shadow-2xl fade-in">
-    <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4">
-      <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xl"></i>
-    </div>
-    <h3 class="text-xl font-bold text-slate-900 mb-2">Important: API Base URL Changed</h3>
-    <p class="text-sm text-slate-600 leading-relaxed mb-6">
-      Our API Base URL has been updated. Please check the <strong>Documentation</strong> page for the new Base URL and update your configuration so your app keeps working properly.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-3">
-      <button onclick="closeBaseUrlWarning(true)" class="flex-1 py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shadow-md flex items-center justify-center gap-2">
-        <i class="fa-solid fa-book"></i> Check Documentation
-      </button>
-      <button onclick="closeBaseUrlWarning(false)" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors">
-        Dismiss
-      </button>
+
+        <!-- Seasons & Episodes -->
+        <div id="detail-episodes-wrap" class="hidden space-y-3 border-t border-white/10 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-lg font-bold text-white">Seasons &amp; Episodes</h3>
+            <select id="season-select" class="bg-slate-900 text-sm text-white px-3 py-1.5 rounded-xl border border-white/10"></select>
+          </div>
+          <div id="episodes-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+        </div>
+
+        <!-- Cast -->
+        <div class="space-y-2 border-t border-white/10 pt-4">
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Cast</h3>
+          <p id="detail-cast" class="text-sm text-slate-200"></p>
+        </div>
+      </div>
     </div>
   </div>
-</div>
 
-        <!-- ================= 2. OVERVIEW VIEW (REAL STATS) ================= -->
-        <div id="view-overview" class="view-section fade-in max-w-6xl mx-auto hidden pb-20">
-          <div class="mb-6 flex items-center justify-between">
-            <h3 class="text-lg font-bold text-slate-900">Real-Time Server Load</h3>
-            <button onclick="fetchRealStats()" class="text-xs bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50 transition-colors flex items-center gap-2">
-              <i class="fa-solid fa-rotate-right" id="refresh-icon"></i> Refresh
-            </button>
-          </div>
+  <!-- Video Player Modal -->
+  <div id="player-modal" class="hidden fixed inset-0 z-[60] bg-black/95 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 overflow-y-auto">
+    <div class="max-w-6xl w-full mx-auto flex items-center justify-between gap-3 pb-3">
+      <div class="min-w-0">
+        <h3 id="player-title" class="text-base sm:text-xl font-bold text-white truncate">Now Playing</h3>
+        <p id="player-subtitle" class="text-xs text-slate-400 truncate">Resolving stream...</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="vidora-fallback-btn" class="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">
+          Vidora Fallback
+        </button>
+        <button id="download-stream-btn" class="px-3 py-2 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 text-xs font-semibold transition">
+          ⬇ Download
+        </button>
+        <button id="close-player-btn" class="px-3 py-2 rounded-xl glass hover:bg-white/20 text-white text-sm font-semibold">✕ Close</button>
+      </div>
+    </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 mb-10">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Total Proxy Requests</h3>
-              <div class="flex items-end justify-between">
-                <span id="stat-calls" class="text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">--</span>
-                <span class="text-xs font-semibold text-emerald-600 mb-1 bg-emerald-50 px-2 py-0.5 rounded-md"><i class="fa-solid fa-signal"></i> Live</span>
-              </div>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Total Bandwidth Used</h3>
-              <div class="flex items-end justify-between">
-                <span id="stat-bw" class="text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">-- GB</span>
-                <span class="text-xs font-semibold text-brand-600 mb-1 bg-brand-50 px-2 py-0.5 rounded-md"><i class="fa-solid fa-server"></i> Live</span>
-              </div>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Your Active Keys</h3>
-              <div class="flex items-end gap-3">
-                <span id="active-keys-count" class="text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">0</span>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div class="max-w-6xl w-full mx-auto relative rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video shadow-2xl">
+      <video id="video-player" controls playsinline crossorigin="anonymous" class="w-full h-full bg-black"></video>
+      <div id="player-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-black/75 gap-3">
+        <div class="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
+        <p id="player-status-text" class="text-sm text-slate-200">Resolving stream source...</p>
+      </div>
+    </div>
 
-        <!-- ================= 3. API KEYS VIEW ================= -->
-        <div id="view-apikeys" class="view-section fade-in max-w-6xl mx-auto hidden pb-20">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
-            <div>
-              <h3 class="text-xl lg:text-2xl font-bold text-slate-900 tracking-tight">API Keys</h3>
-              <p class="text-sm text-slate-500 mt-1.5">Manage secret keys used for media proxies & downloading.</p>
-            </div>
-            <button onclick="generateNewKey()" class="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
-              <i class="fa-solid fa-plus"></i> Generate Secret Key
-            </button>
-          </div>
-
-          <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm overflow-x-auto">
-            <table class="w-full text-left text-sm text-slate-600 min-w-[600px]">
-              <thead class="text-xs font-bold text-slate-500 bg-slate-50 uppercase tracking-wider border-b border-slate-200">
-                <tr>
-                  <th class="px-6 lg:px-8 py-4 lg:py-5">Name / Token</th>
-                  <th class="px-6 lg:px-8 py-4 lg:py-5">Created</th>
-                  <th class="px-6 lg:px-8 py-4 lg:py-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="api-keys-tbody" class="divide-y divide-slate-100 bg-white">
-                <!-- Keys rendered via JS -->
-              </tbody>
-            </table>
-            
-            <div id="keys-loader" class="hidden py-12 flex justify-center">
-              <div class="loader border-l-brand-600"></div>
-            </div>
-            
-            <div id="no-keys-msg" class="hidden py-16 text-center text-slate-500">
-              <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
-                <i class="fa-solid fa-key text-2xl text-slate-300"></i>
-              </div>
-              <h4 class="text-base font-bold text-slate-900 mb-1">No API Keys Found</h4>
-              <p class="text-sm text-slate-500 max-w-sm mx-auto">Generate a key to unlock video streaming and downloading.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ================= 4. API TESTER / SANDBOX VIEW ================= -->
-        <div id="view-tester" class="view-section fade-in max-w-6xl mx-auto hidden pb-20">
-          <div class="mb-8">
-            <h1 class="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">API Sandbox</h1>
-            <p class="text-sm text-slate-500 mt-1">Test search queries and stream generation securely from the portal.</p>
-          </div>
-
-          <!-- Warning Banner -->
-          <div class="mb-8 p-4 bg-rose-50 border border-rose-200 rounded-xl flex gap-4 items-start">
-            <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5"></i>
-            <div>
-              <h4 class="text-sm font-bold text-rose-900">Usage Warning</h4>
-              <p class="text-xs text-rose-800 mt-1">
-                Metadata searches (like finding a movie) are 100% free. However, <strong>clicking "Test Stream" will hit your API key and count against your 200 free requests</strong>. Do not spam stream tests or you may deplete your wallet balance.
-              </p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            <!-- Left Side: Controls & Results -->
-            <div class="lg:col-span-5 space-y-6">
-              
-              <!-- Setup Card -->
-              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">1. Setup Request</h3>
-                
-                <div class="space-y-4">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Enter API Key (Required for ALL Sandbox requests)</label>
-                    <input type="text" id="test-api-key" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-brand-500 font-mono" placeholder="cb_live_...">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Search Movie, Anime, TV Show</label>
-                    <div class="flex gap-2">
-                      <input type="text" id="test-search-query" class="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-brand-500" placeholder="e.g., Inception" onkeydown="if(event.key === 'Enter') executeTestSearch()">
-                      <button onclick="executeTestSearch()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg transition-colors text-sm shadow-sm">
-                        Search
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Results Card -->
-              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">2. Search Results</h3>
-                <div id="test-search-results" class="text-sm text-slate-500">
-                  Search for a title to see results here.
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Right Side: JSON Output Viewer -->
-            <div class="lg:col-span-7">
-              <div class="code-window border border-slate-700 h-full min-h-[500px] flex flex-col">
-                <div class="code-header !bg-slate-900 !border-slate-800">
-                  <span class="flex items-center gap-2"><i class="fa-solid fa-terminal"></i> Response Payload</span>
-                  <button onclick="copyText('test-json-output')" class="hover:text-white transition-colors" title="Copy Output"><i class="fa-regular fa-copy"></i></button>
-                </div>
-                <div class="code-body !bg-[#0f172a] flex-1">
-                  <pre id="test-json-output" class="font-mono text-xs lg:text-[13px] text-brand-300 whitespace-pre-wrap word-break">Awaiting request...</pre>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- ================= 5. DOCUMENTATION VIEW ================= -->
-        <div id="view-docs" class="view-section fade-in max-w-6xl mx-auto hidden pb-24">
-          
-          <div class="mb-8 max-w-3xl">
-            <h1 class="text-3xl lg:text-4xl font-black text-slate-900 mb-4 tracking-tight">API Reference</h1>
-            <p class="text-base lg:text-lg text-slate-600 leading-relaxed">
-              Integrate CineBase's robust video infrastructure into your application. Follow this guide exactly to bypass strict browser CORS policies and build seamless streaming experiences.
-            </p>
-          </div>
-
-          <!-- Quick Start Download -->
-          <div class="mb-12 bg-brand-50 border border-brand-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-            <div>
-              <h3 class="text-lg font-bold text-brand-900 mb-2 flex items-center gap-2">
-                <i class="fa-solid fa-file-code text-brand-600"></i> Download Working Sample Code
-              </h3>
-              <p class="text-sm text-brand-800">
-                Want to see exactly how to implement the endpoints, Vercel routing, and API Keys? Download our complete, single-file HTML working example.
-              </p>
-            </div>
-            <!-- Auto-Generates Sample HTML File -->
-            <a href="#" onclick="downloadSampleApp(); return false;" class="whitespace-nowrap px-6 py-3.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-600/20 flex items-center gap-2">
-              <i class="fa-solid fa-download"></i> Download Sample App
-            </a>
-          </div>
-
-          <!-- Base URL -->
-          <div class="mb-12 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="overflow-hidden">
-              <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Base URL</h2>
-              <code class="text-brand-600 text-sm lg:text-lg font-mono font-bold tracking-wide truncate block">https://api.globalmovie.site</code>
-            </div>
-            <button onclick="copyText('https://api.globalmovie.site')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
-              <i class="fa-regular fa-copy"></i> Copy URL
-            </button>
-          </div>
-
-          <!-- Vercel.json Routing Guide -->
-          <div class="mb-12 p-6 bg-amber-50 border border-amber-200 rounded-2xl shadow-sm">
-            <h3 class="text-lg font-bold text-amber-900 mb-3 flex items-center gap-2">
-              <i class="fa-solid fa-triangle-exclamation"></i> Required Configuration (CORS Bypass)
-            </h3>
-            <p class="text-sm text-amber-800 mb-4">
-              To use this API on your own website, you must route your frontend requests to our Base URL. 
-              <br><br>
-              <strong>If you host your site on Vercel</strong>, create a <code class="font-mono font-bold text-amber-900 bg-amber-200/50 px-1.5 py-0.5 rounded">vercel.json</code> file in your root folder and add the code below. This tells Vercel to securely forward your local <code class="font-mono text-[10px] bg-amber-200/50 px-1 rounded">/proxy-api/</code> calls to our servers behind the scenes, completely avoiding the <code class="font-mono text-[10px] bg-amber-200/50 px-1 rounded">405 Method Not Allowed</code> error.
-            </p>
-            <div class="code-window border border-amber-300">
-              <div class="code-header !bg-amber-900 !border-amber-800 !text-amber-100"><span>vercel.json</span> <button onclick="copyText('vercelJson')" class="hover:text-white"><i class="fa-regular fa-copy"></i></button></div>
-              <div class="code-body !bg-amber-950 !text-amber-50 font-mono text-xs lg:text-[13px]" id="vercelJson">
-{
-  <span class="syntax-string">"rewrites"</span>: [
-    {
-      <span class="syntax-string">"source"</span>: <span class="syntax-string">"/cb-api/:path*"</span>,
-      <span class="syntax-string">"destination"</span>: <span class="syntax-string">"https://api.globalmovie.site/api/:path*"</span>
-    },
-    {
-      <span class="syntax-string">"source"</span>: <span class="syntax-string">"/proxy-api/:path*"</span>,
-      <span class="syntax-string">"destination"</span>: <span class="syntax-string">"https://api.globalmovie.site/proxy-api/:path*"</span>
-    }
-  ]
-}
-</div>
-            </div>
-          </div>
-
-          <!-- STEP 2: Global Configuration -->
-          <div class="mb-12 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-             <div class="flex items-center gap-3 mb-4">
-              <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center border border-slate-300">
-                <span class="text-slate-700 font-bold">2</span>
-              </div>
-              <h3 class="text-xl font-bold text-slate-900">Frontend Global Setup</h3>
-            </div>
-            <p class="text-sm text-slate-600 mb-6">Define these exact constants at the top of your JavaScript file. This ensures all your requests use the secure local proxy path defined in your <code class="font-mono text-xs bg-slate-100 px-1 rounded">vercel.json</code>.</p>
-            
-            <div class="code-window border border-slate-200">
-              <div class="code-header !bg-slate-100 !text-slate-500 !border-slate-200"><span>JavaScript Constants</span></div>
-              <div class="code-body !bg-white !text-slate-800 border-t border-slate-200 text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> API_KEY = <span class="syntax-string">'YOUR_SECRET_KEY'</span>;
-<span class="syntax-method">const</span> BASE_API = <span class="syntax-string">'/proxy-api'</span>; <span class="syntax-comment">// This bypasses the Vercel 405 error!</span>
-<span class="syntax-method">const</span> STREAM_PROXY = <span class="syntax-string">'/proxy-api/stream'</span>;
-<span class="syntax-method">const</span> DL_PROXY = <span class="syntax-string">'/proxy-api/dl'</span>;
-              </div>
-            </div>
-          </div>
-
-          <!-- Troubleshooting & Error Handling -->
-          <div class="mb-16">
-            <h2 class="text-2xl font-bold text-slate-900 mb-6 border-b border-slate-200 pb-2">Troubleshooting & Edge Cases</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <!-- Error 1: items.forEach -->
-              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
-                  <i class="fa-solid fa-bug text-rose-500"></i> "items.forEach is not a function"
-                </h3>
-                <p class="text-sm text-slate-600 mb-4">
-                  The API wraps metadata arrays under variable non-standard keys (like <code class="font-mono text-[10px] bg-slate-100 px-1 rounded">items</code> or <code class="font-mono text-[10px] bg-slate-100 px-1 rounded">list</code>). Looping blindly will crash your app. Use this safe extractor:
-                </p>
-                <div class="code-window border border-slate-200">
-                  <div class="code-header !bg-slate-100 !text-slate-500 !border-slate-200"><span>Safe Array Extractor</span></div>
-                  <div class="code-body !bg-white !text-slate-800 border-t border-slate-200 text-xs">
-<span class="syntax-method">function</span> extractArray(data) {
-  <span class="syntax-method">if</span> (Array.isArray(data)) <span class="syntax-method">return</span> data;
-  <span class="syntax-method">if</span> (!data) <span class="syntax-method">return</span> [];
-  <span class="syntax-method">const</span> keys = [<span class="syntax-string">'results'</span>, <span class="syntax-string">'items'</span>, <span class="syntax-string">'list'</span>, <span class="syntax-string">'data'</span>, <span class="syntax-string">'subjects'</span>];
-  <span class="syntax-method">for</span> (<span class="syntax-method">let</span> k <span class="syntax-method">of</span> keys) {
-    <span class="syntax-method">if</span> (Array.isArray(data[k])) <span class="syntax-method">return</span> data[k];
-  }
-  <span class="syntax-method">return</span> [];
-}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Error 2: This subject is a tv -->
-              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
-                  <i class="fa-solid fa-code-branch text-brand-500"></i> "This subject is a tv" Error
-                </h3>
-                <p class="text-sm text-slate-600 mb-4">
-                  If you fetch the movie endpoint but the ID belongs to a TV show, the API rejects it. Catch the error and auto-retry as a TV series.
-                </p>
-                <div class="code-window border border-slate-200">
-                  <div class="code-header !bg-slate-100 !text-slate-500 !border-slate-200"><span>Auto-Retry Logic</span></div>
-                  <div class="code-body !bg-white !text-slate-800 border-t border-slate-200 text-xs">
-<span class="syntax-method">let</span> res = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/movie?id=\${id}&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-<span class="syntax-method">let</span> data = <span class="syntax-method">await</span> res.json();
-
-<span class="syntax-method">if</span> (data.error && data.error.includes(<span class="syntax-string">'This subject is a tv'</span>)) {
-  <span class="syntax-comment">// Auto-Heal: Switch to TV endpoint</span>
-  res = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/tv?id=\${id}&season=1&episode=1&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-  data = <span class="syntax-method">await</span> res.json();
-}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ENDPOINTS -->
-          <div class="space-y-16">
-            <h2 class="text-2xl font-bold text-slate-900 border-b border-slate-200 pb-2">Fetching Free Metadata</h2>
-
-            <!-- 1. Trending -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Trending Media</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Returns a curated array of currently trending movies and TV shows.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> res = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/trending?limit=24&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-<span class="syntax-method">const</span> data = <span class="syntax-method">await</span> res.json();
-<span class="syntax-method">const</span> trendingList = extractArray(data);
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 2. Search Catalog -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Search Catalog</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Search the database for specific keywords to fetch Categories (Anime, K-Drama, Movies) or specific titles.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-comment">// Fetch Anime</span>
-<span class="syntax-method">const</span> anime = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/search?q=anime&limit=24&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-
-<span class="syntax-comment">// Fetch K-Drama</span>
-<span class="syntax-method">const</span> kdrama = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/search?q=korean%20drama&limit=24&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-
-<span class="syntax-comment">// Specific Movie</span>
-<span class="syntax-method">const</span> movie = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/search?q=Deadpool&limit=24&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 3. Get Details -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Media Details</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Fetch deep metadata (synopsis, cast, IMDB, genre) using the <code class="bg-slate-100 px-1 rounded text-xs font-mono">detailPath</code>.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> res = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/details?id=\${encodeURIComponent(detailPath)}&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-<span class="syntax-method">const</span> details = <span class="syntax-method">await</span> res.json();
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 4. Episode Matrix -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">TV Episode Matrix</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Fetch a structured matrix containing all available seasons and episodes for a TV show.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> res = <span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/episode-matrix?id=\${encodeURIComponent(detailPath)}&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-<span class="syntax-method">const</span> matrix = <span class="syntax-method">await</span> res.json();
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 5. Subtitles -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Fetch Subtitles</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Retrieve an array of available SRT subtitle tracks in multiple languages.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-comment">// Movie</span>
-<span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/subtitles?id=\${encodeURIComponent(detailPath)}&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-
-<span class="syntax-comment">// TV Show</span>
-<span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/subtitles?id=\${encodeURIComponent(detailPath)}&season=1&episode=1&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 6. Movie/TV Streams -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Fetch Media Stream URLs</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Fetch raw M3U8/MP4 URLs. You MUST pass these URLs into the Secured Proxy endpoint to stream them.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0">
-                <div class="code-header"><span>JavaScript (Fetch via local proxy)</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-comment">// Movie Source Request</span>
-<span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/movie?id=\${encodeURIComponent(detailPath)}&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-
-<span class="syntax-comment">// TV Request</span>
-<span class="syntax-method">await</span> fetch(<span class="syntax-string">`\${BASE_API}/api/tv?id=\${encodeURIComponent(detailPath)}&season=1&episode=1&apikey=\${API_KEY}`</span>, { method: <span class="syntax-string">'GET'</span> });
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-            <h2 class="text-2xl font-bold text-slate-900 border-b border-slate-200 pb-2 mt-8">Secured Proxy Endpoints</h2>
-            <p class="text-sm text-slate-600 mb-10">Using these endpoints deducts usage from your developer wallet.</p>
-
-            <!-- 7. Video Stream Proxy -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">HTML5 Stream Proxy</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Generate a direct video stream link to bypass CORS. Embed this securely in an HTML5 video player.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0 border border-rose-900/30">
-                <div class="code-header !bg-slate-900"><span>JavaScript Player Injection</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> encodedUrl = encodeURIComponent(rawMediaUrl);
-<span class="syntax-method">const</span> dp = encodeURIComponent(detailPath);
-
-<span class="syntax-comment">// Set the video source dynamically</span>
-videoPlayer.src = <span class="syntax-string">`\${STREAM_PROXY}?url=\${encodedUrl}&dp=\${dp}&apikey=\${API_KEY}`</span>;
-videoPlayer.play();
-                </div>
-              </div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- 8. Download Proxy -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start mb-20">
-              <div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] lg:text-xs font-bold font-mono tracking-wide">GET</span>
-                  <h3 class="text-lg lg:text-xl font-bold text-slate-900">Direct Download Request</h3>
-                </div>
-                <p class="text-sm text-slate-600 mb-6">Forces an attachment download instead of browser playback. Append the desired filename in the query string.</p>
-              </div>
-              <div class="code-window mt-2 lg:mt-0 border border-rose-900/30">
-                <div class="code-header !bg-slate-900"><span>JavaScript Download Button</span></div>
-                <div class="code-body font-mono text-xs lg:text-[13px]">
-<span class="syntax-method">const</span> encodedUrl = encodeURIComponent(rawMediaUrl);
-<span class="syntax-method">const</span> dp = encodeURIComponent(detailPath);
-<span class="syntax-method">const</span> fileName = encodeURIComponent(<span class="syntax-string">"movie_1080p.mp4"</span>);
-
-<span class="syntax-comment">// Attach to an anchor <a> tag</span>
-downloadBtn.href = <span class="syntax-string">`\${DL_PROXY}?url=\${encodedUrl}&name=\${fileName}&dp=\${dp}&apikey=\${API_KEY}`</span>;
-                </div>
-              </div>
-            </div>
-
-          </div>
-          
-          <!-- Embedded Download Script for Sample HTML -->
-          <script>
-            function downloadSampleApp() {
-              const sampleCode = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>CineBase API Working Sample</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; padding: 2rem; max-w: 800px; margin: auto; }
-    .card { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 2rem; }
-    pre { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 13px; }
-    button { background: #4f46e5; color: white; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    button:hover { background: #4338ca; }
-    video { width: 100%; border-radius: 8px; background: black; margin-top: 1rem; }
-    input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; width: 300px; }
-  </style>
-</head>
-<body>
-  <h1>CineBase API Working Sample</h1>
-  
-  <div class="card">
-    <h3>1. Required vercel.json</h3>
-    <p>Before testing this code locally or on Vercel, ensure you have a <code>vercel.json</code> file in your root folder:</p>
-    <pre>
-{
-  "rewrites": [
-    {
-      "source": "/cb-api/:path*",
-      "destination": "https://api.globalmovie.site/api/:path*"
-    },
-    {
-      "source": "/proxy-api/:path*",
-      "destination": "https://api.globalmovie.site/proxy-api/:path*"
-    }
-  ]
-}
-
-    </pre>
+    <div class="max-w-6xl w-full mx-auto pt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2" id="source-switcher"></div>
+      <div class="flex items-center gap-2">
+        <span class="text-slate-400">Subtitles:</span>
+        <select id="subtitle-select" class="bg-slate-900 text-white px-2.5 py-1.5 rounded-lg border border-white/10">
+          <option value="">Off</option>
+        </select>
+      </div>
+    </div>
   </div>
 
-  <div class="card">
-    <h3>2. Test Metadata Fetching</h3>
-    <input type="text" id="myApiKey" placeholder="cb_live_..." />
-    <br><br>
-    <button onclick="testTrending()">Test Trending</button>
-    <button onclick="testSearch()" style="background: #0ea5e9; margin-left: 10px;">Test Anime Search</button>
-  </div>
+  <!-- API Diagnostics & Settings Modal -->
+  <div id="diag-modal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-2xl w-full glass-strong rounded-3xl p-6 space-y-5 my-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-bold text-white">API Diagnostics &amp; Settings</h3>
+          <p class="text-xs text-slate-400">Configure MovieBox VPS Base URL and inspect live routes</p>
+        </div>
+        <button id="close-diag-btn" class="w-9 h-9 rounded-full glass hover:bg-white/15 flex items-center justify-center text-white">✕</button>
+      </div>
 
-  <div class="card">
-    <h3>3. Test Secure Video Streaming</h3>
-    <button onclick="testVideo()" style="background: #e11d48;">Load Video Stream</button>
-    <video id="player" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">API Base URL</label>
+        <div class="flex gap-2">
+          <input id="api-base-input" type="url" class="flex-1 bg-slate-900 text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/10 focus:border-cyan-400 focus:outline-none" />
+          <button id="save-api-base-btn" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm transition">Save &amp; Test</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-1">
+          <div class="text-xs text-slate-400">Health (/health)</div>
+          <pre id="diag-health" class="text-xs text-cyan-300 whitespace-pre-wrap break-all">Checking...</pre>
+        </div>
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-1">
+          <div class="text-xs text-slate-400">Mode</div>
+          <div id="diag-mode" class="text-sm font-bold text-amber-300">Detecting...</div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Endpoints (/api/endpoints)</div>
+        <pre id="diag-endpoints" class="rounded-2xl bg-slate-950/90 border border-white/10 p-4 text-xs text-slate-300 max-h-60 overflow-y-auto whitespace-pre-wrap"></pre>
+      </div>
+    </div>
   </div>
 
   <script>
-    // Global Configuration (Uses local proxy rewrite to bypass Vercel 405 error)
-    const BASE_API = '/proxy-api'; 
-    const STREAM_PROXY = '/proxy-api/stream';
+    /**
+     * CineZone — MovieBox VPS Streaming Client
+     * Single-file application with defensive normalization, HLS.js support,
+     * Vidora fallback, range-proxied download trigger, localStorage persistence,
+     * and automatic demo/fallback resilience.
+     */
+    (function () {
+      'use strict';
 
-    // Safe Array Extractor (Prevents items.forEach errors)
-    function extractArray(data) {
-      if (Array.isArray(data)) return data;
-      if (!data) return [];
-      const keys = ['results', 'items', 'list', 'data', 'subjects'];
-      for (let k of keys) {
-        if (Array.isArray(data[k])) return data[k];
-      }
-      return [];
-    }
-
-    // Fetch API logic
-    async function testTrending() {
-      const apiKey = document.getElementById('myApiKey').value.trim();
-      if(!apiKey) return alert("Enter API key");
-      try {
-        const res = await fetch(\`\${BASE_API}/api/trending?limit=5&apikey=\${apiKey}\`, { method: 'GET' });
-        const data = await res.json();
-        const arr = extractArray(data);
-        console.log("Trending Data:", arr);
-        alert(\`Success! Loaded \${arr.length} trending items. Check browser console.\`);
-      } catch (err) {
-        console.error(err);
-        alert("Fetch failed. Is your vercel.json rewrite setup correctly?");
-      }
-    }
-
-    async function testSearch() {
-      const apiKey = document.getElementById('myApiKey').value.trim();
-      if(!apiKey) return alert("Enter API key");
-      try {
-        const res = await fetch(\`\${BASE_API}/api/search?q=anime&limit=5&apikey=\${apiKey}\`, { method: 'GET' });
-        const data = await res.json();
-        const arr = extractArray(data);
-        console.log("Anime Data:", arr);
-        alert(\`Success! Loaded \${arr.length} anime items. Check browser console.\`);
-      } catch (err) {
-        console.error(err);
-        alert("Fetch failed. Is your vercel.json rewrite setup correctly?");
-      }
-    }
-
-    function testVideo() {
-      const apiKey = document.getElementById('myApiKey').value.trim();
-      if (!apiKey) {
-        alert("Please enter an API key first.");
-        return;
-      }
-      
-      const rawLink = "https://bcdnxw.hakunaymatata.com/resource/cfb526f1203c80b04c54dbd29d3bcf04.mp4?sign=659e7313c48b858bcdf8c84bc41d3ad8&t=1790591704";
-      const encodedUrl = encodeURIComponent(rawLink);
-      const dp = encodeURIComponent('the-boys-c8bx84KzD76');
-      
-      const videoPlayer = document.getElementById('player');
-      videoPlayer.src = \`\${STREAM_PROXY}?url=\${encodedUrl}&dp=\${dp}&apikey=\${apiKey}\`;
-      videoPlayer.play();
-    }
-  <\/script>
-</body>
-</html>`;
-
-              const blob = new Blob([sampleCode], { type: 'text/html' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = 'cinebase-sample.html';
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              URL.revokeObjectURL(url);
-            }
-          </script>
-        </div>
-
-      </div>
-    </main>
-  </div>
-
-  <!-- Firebase Integration & App Logic -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-    import { getDatabase, ref, set, get, child, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCAL68ws8Zzdd4lx30pj0JxKzHBqX2ZLas",
-      authDomain: "tiktok-5ddd5.firebaseapp.com",
-      databaseURL: "https://tiktok-5ddd5-default-rtdb.firebaseio.com",
-      projectId: "tiktok-5ddd5",
-      storageBucket: "tiktok-5ddd5.firebasestorage.app",
-      messagingSenderId: "1056550210315",
-      appId: "1:1056550210315:web:36e697270e8acb7e24f00e",
-      measurementId: "G-JBCKSGHNBE"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-
-    let currentUser = null;
-    let isSidebarOpen = false;
-    let billingListener = null;
-
-    const authView = document.getElementById('auth-view');
-    const dashboardView = document.getElementById('dashboard-view');
-    const authForm = document.getElementById('auth-form');
-    const authError = document.getElementById('auth-error');
-    const authSubmitBtn = document.getElementById('auth-submit');
-    const userEmailEl = document.getElementById('user-email');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebar-overlay');
-    
-        window.closeBaseUrlWarning = (goToDocs = false) => {
-      document.getElementById('base-url-warning-modal').classList.add('hidden');
-      if (goToDocs) {
-        window.switchView('docs');
-      }
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        currentUser = user;
-        userEmailEl.innerText = user.email;
-        authView.classList.add('hidden');
-        dashboardView.classList.remove('hidden');
-        window.switchView('getstarted');
-        document.getElementById('base-url-warning-modal').classList.remove('hidden');
-        loadApiKeys();
-        window.fetchRealStats(); 
-        attachBillingListener(); 
-      } else {
-        currentUser = null;
-        if (billingListener) billingListener();
-        dashboardView.classList.add('hidden');
-        authView.classList.remove('hidden');
-      }
-    });
-
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
-      
-      authError.classList.add('hidden');
-      authSubmitBtn.innerHTML = '<div class="loader"></div>';
-      authSubmitBtn.disabled = true;
-
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (error) {
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-          try {
-            await createUserWithEmailAndPassword(auth, email, password);
-          } catch (createError) {
-            showAuthError(createError.message);
-          }
-        } else {
-          showAuthError(error.message);
-        }
-      } finally {
-        authSubmitBtn.innerHTML = '<span>Continue</span>';
-        authSubmitBtn.disabled = false;
-      }
-    });
-
-    function showAuthError(msg) {
-      authError.innerText = msg.replace('Firebase:', '').trim();
-      authError.classList.remove('hidden');
-    }
-
-    window.logout = async () => {
-      await signOut(auth);
-    };
-
-    window.toggleSidebar = () => {
-      isSidebarOpen = !isSidebarOpen;
-      if (isSidebarOpen) {
-        sidebar.classList.remove('-translate-x-full');
-        sidebarOverlay.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        sidebarOverlay.classList.add('hidden');
-      }
-    };
-
-    window.switchView = (viewId) => {
-      if (window.innerWidth < 1024 && isSidebarOpen) {
-        toggleSidebar();
-      }
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-brand-50', 'text-brand-700', 'bg-white');
-        btn.classList.add('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
-        btn.style.borderLeft = 'none';
-      });
-      const activeBtn = document.getElementById(`nav-${viewId}`);
-      if(activeBtn) {
-        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
-        activeBtn.classList.add('bg-brand-50', 'text-brand-700');
-        activeBtn.style.borderLeft = '3px solid #4f46e5';
-      }
-
-      const titles = { 
-        'getstarted': 'Get Started', 
-        'overview': 'System Statistics', 
-        'wallet': 'Billing & Wallet', 
-        'apikeys': 'API Key Management', 
-        'tester': 'API Sandbox',
-        'docs': 'API Documentation' 
+      const DEFAULT_API_BASE = 'http://zone.brevohost.space:2581';
+      const STORAGE_KEYS = {
+        API_BASE: 'cinezone_api_base_v1',
+        MY_LIST: 'cinezone_mylist_v1',
+        HISTORY: 'cinezone_history_v1'
       };
-      
-      document.getElementById('header-title').innerText = titles[viewId] || 'Dashboard';
-      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-      document.getElementById(`view-${viewId}`).classList.remove('hidden');
-      
-      if (viewId === 'overview') {
-        window.fetchRealStats();
-      }
-    };
 
-    window.fetchRealStats = async () => {
-      const refreshIcon = document.getElementById('refresh-icon');
-      if (refreshIcon) refreshIcon.classList.add('animate-spin');
-      
-      try {
-        const res = await fetch('/proxy-api/', { method: 'GET' });
-        const data = await res.json();
-        
-        const sessionServed = data.served || 0;
-        const lifetimeServed = data.lifetime?.served || 0;
-        const totalCalls = sessionServed + lifetimeServed;
-        
-        const sessionBytes = data.bytes || 0;
-        const lifetimeBytes = data.lifetime?.bytes || 0;
-        const totalBytes = sessionBytes + lifetimeBytes;
-        
-        const gb = (totalBytes / (1024 * 1024 * 1024)).toFixed(2);
-        
-        document.getElementById('stat-calls').innerText = totalCalls.toLocaleString();
-        document.getElementById('stat-bw').innerText = gb + ' GB';
-      } catch (err) {
-        console.error('Failed to fetch real stats:', err);
-      } finally {
-        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-      }
-    };
-
-    function attachBillingListener() {
-      if (!currentUser) return;
-      const currentMonth = new Date().toISOString().slice(0, 7); 
-      const billingRef = ref(db, `users/${currentUser.uid}/billing`);
-      
-      billingListener = onValue(billingRef, (snapshot) => {
-        const data = snapshot.val() || {};
-        const balance = data.balance || 0;
-        const usage = data[`usage_${currentMonth}`] || 0;
-        
-        document.getElementById('wallet-balance').innerText = balance.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        document.getElementById('usage-current').innerText = usage;
-        
-        const usageBar = document.getElementById('usage-bar');
-        const tierBadge = document.getElementById('tier-badge');
-        const percent = Math.min((usage / 200) * 100, 100);
-        usageBar.style.width = `${percent}%`;
-        
-        if (usage >= 200) {
-          usageBar.classList.remove('bg-brand-500');
-          usageBar.classList.add('bg-rose-500');
-          tierBadge.innerText = 'Pay-As-You-Go Active';
-          tierBadge.classList.replace('text-brand-600', 'text-rose-600');
-          tierBadge.classList.replace('bg-brand-50', 'bg-rose-50');
-          tierBadge.classList.replace('border-brand-100', 'border-rose-100');
-        } else {
-          usageBar.classList.add('bg-brand-500');
-          usageBar.classList.remove('bg-rose-500');
-          tierBadge.innerText = 'Free Tier Active';
-          tierBadge.classList.replace('text-rose-600', 'text-brand-600');
-          tierBadge.classList.replace('bg-rose-50', 'bg-brand-50');
-          tierBadge.classList.replace('border-rose-100', 'border-brand-100');
-        }
-      });
-    }
-
-    window.initiatePaystack = (amount) => {
-      if (!currentUser) return;
-      
-      const email = currentUser.email;
-      
-      let handler = PaystackPop.setup({
-        key: 'pk_test_58177955af8eb11f31a593884d4566cb71ecf7c1', 
-        email: email,
-        amount: amount * 100, 
-        currency: 'NGN',
-        callback: function(response) {
-          if (response.status === "success") {
-            const userBillingRef = ref(db, `users/${currentUser.uid}/billing`);
-            
-            get(userBillingRef).then((snapshot) => {
-              const currentData = snapshot.val() || {};
-              const currentBalance = currentData.balance || 0;
-              const newBalance = currentBalance + amount;
-              
-              set(ref(db, `users/${currentUser.uid}/billing/balance`), newBalance)
-                .then(() => {
-                  alert(`Payment complete! Reference: ${response.reference}. ₦${amount.toLocaleString()} has been added to your wallet.`);
-                })
-                .catch((err) => {
-                  console.error("Firebase update failed:", err);
-                  alert("Payment successful but wallet update failed. Please contact support with reference: " + response.reference);
-                });
-            });
-          }
+      const DEMO_ITEMS = [
+        {
+          id: 'demo-1',
+          slug: 'cyber-horizon',
+          title: 'Cyber Horizon',
+          type: 'movie',
+          year: '2025',
+          rating: '8.7',
+          poster: 'https://placehold.co/400x600/111520/00e5ff?text=Cyber+Horizon',
+          backdrop: 'https://placehold.co/1280x720/090b10/00e5ff?text=Cyber+Horizon+4K',
+          synopsis: 'In a rain-soaked megacity, a rogue courier uncovers an orbital signal that rewrites human memory.',
+          cast: 'Elena Vance, Marcus Cho, Tariq Al-Mansoor',
+          trailerUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+          seasons: []
         },
-        onClose: function() {
-          console.log("Payment window closed.");
+        {
+          id: 'demo-2',
+          slug: 'astral-echoes',
+          title: 'Astral Echoes',
+          type: 'tv',
+          year: '2025',
+          rating: '9.1',
+          poster: 'https://placehold.co/400x600/111520/ffb020?text=Astral+Echoes',
+          backdrop: 'https://placehold.co/1280x720/090b10/ffb020?text=Astral+Echoes+Series',
+          synopsis: 'A deep-space research crew intercepts transmissions from their own future selves.',
+          cast: 'Nadia Lindqvist, Devon Brooks, Kenji Sato',
+          trailerUrl: '',
+          seasons: [
+            { season: 1, episodes: [1, 2, 3, 4, 5, 6] },
+            { season: 2, episodes: [1, 2, 3, 4] }
+          ]
+        },
+        {
+          id: 'demo-3',
+          slug: 'blade-of-kuro',
+          title: 'Blade of Kuro',
+          type: 'animation',
+          year: '2026',
+          rating: '9.4',
+          poster: 'https://placehold.co/400x600/111520/38bdf8?text=Blade+of+Kuro',
+          backdrop: 'https://placehold.co/1280x720/090b10/38bdf8?text=Blade+of+Kuro+Anime',
+          synopsis: 'An exiled spirit-smith forges a lantern blade to defend the floating shrines of Kuro.',
+          cast: 'Haruto Mori, Aoi Takahashi',
+          trailerUrl: '',
+          seasons: [{ season: 1, episodes: [1, 2, 3, 4, 5, 6, 7, 8] }]
+        },
+        {
+          id: 'demo-4',
+          slug: 'iron-trench',
+          title: 'Iron Trench',
+          type: 'movie',
+          year: '2024',
+          rating: '7.9',
+          poster: 'https://placehold.co/400x600/111520/818cf8?text=Iron+Trench',
+          backdrop: 'https://placehold.co/1280x720/090b10/818cf8?text=Iron+Trench',
+          synopsis: 'Six divers descend into an uncharted abyssal fault where pressure isn’t the only threat.',
+          cast: 'Samira Haddad, Owen Gallagher',
+          trailerUrl: '',
+          seasons: []
+        },
+        {
+          id: 'demo-5',
+          slug: 'neon-samurai-zero',
+          title: 'Neon Samurai Zero',
+          type: 'animation',
+          year: '2025',
+          rating: '8.9',
+          poster: 'https://placehold.co/400x600/111520/f59e0b?text=Neon+Samurai',
+          backdrop: 'https://placehold.co/1280x720/090b10/f59e0b?text=Neon+Samurai+Zero',
+          synopsis: 'Syndicate enforcers clash across holographic rooftops in this high-octane anime series.',
+          cast: 'Renji Kurosawa, Mikael Lind',
+          trailerUrl: '',
+          seasons: [{ season: 1, episodes: [1, 2, 3, 4, 5] }]
+        },
+        {
+          id: 'demo-6',
+          slug: 'glass-citadel',
+          title: 'Glass Citadel',
+          type: 'tv',
+          year: '2024',
+          rating: '8.5',
+          poster: 'https://placehold.co/400x600/111520/22d3ee?text=Glass+Citadel',
+          backdrop: 'https://placehold.co/1280x720/090b10/22d3ee?text=Glass+Citadel',
+          synopsis: 'Political dynasties trade secrets inside a sovereign tower suspended above the clouds.',
+          cast: 'Clara Beaumont, Victor Mendes',
+          trailerUrl: '',
+          seasons: [{ season: 1, episodes: [1, 2, 3, 4, 5, 6] }]
         }
-      });
-      
-      handler.openIframe();
-    };
+      ];
 
-    window.generateNewKey = async () => {
-      if (!currentUser) return;
-      
-      const rawKey = 'cb_live_' + Array.from(crypto.getRandomValues(new Uint8Array(24)))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
-      
-      const keyData = {
-        key: rawKey,
-        createdAt: new Date().toISOString(),
-        name: 'Default Project Key'
+      const DEMO_STREAM_URL = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+      // Application State
+      const state = {
+        apiBase: loadApiBase(),
+        isFallbackMode: false,
+        heroItems: [],
+        heroIndex: 0,
+        heroTimer: null,
+        homeSections: { trending: [], movies: [], tv: [], anime: [] },
+        activeNav: 'home',
+        catalog: { tab: 'movies', page: 1, perPage: 24, sort: 'NEWEST', items: [] },
+        search: { query: '', page: 1, items: [] },
+        myList: loadJson(STORAGE_KEYS.MY_LIST, []),
+        history: loadJson(STORAGE_KEYS.HISTORY, []),
+        currentDetail: null,
+        currentEpisode: { season: 1, episode: 1 },
+        player: {
+          hls: null,
+          sources: [],
+          activeSourceIndex: 0,
+          item: null
+        }
       };
 
-      const keysRef = push(ref(db, `users/${currentUser.uid}/apikeys`));
-      await set(keysRef, keyData);
-      
-      loadApiKeys();
-    };
+      // DOM Helpers
+      const $ = (id) => document.getElementById(id);
 
-    window.deleteKey = async (keyId) => {
-      if (!currentUser || !confirm("Revoke this API Key? Applications using it will fail immediately.")) return;
-      await remove(ref(db, `users/${currentUser.uid}/apikeys/${keyId}`));
-      loadApiKeys();
-    }
+      function loadApiBase() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.API_BASE);
+          return (saved || DEFAULT_API_BASE).replace(/\/+$/, '');
+        } catch {
+          return DEFAULT_API_BASE;
+        }
+      }
 
-    async function loadApiKeys() {
-      if (!currentUser) return;
-      const tbody = document.getElementById('api-keys-tbody');
-      const loader = document.getElementById('keys-loader');
-      const noKeys = document.getElementById('no-keys-msg');
-      const countEl = document.getElementById('active-keys-count');
-      
-      tbody.innerHTML = '';
-      loader.classList.remove('hidden');
-      noKeys.classList.add('hidden');
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
 
-      try {
-        const snapshot = await get(child(ref(db), `users/${currentUser.uid}/apikeys`));
-        loader.classList.add('hidden');
-        
-        if (snapshot.exists()) {
-          const keys = snapshot.val();
-          const keyArr = Object.entries(keys);
-          countEl.innerText = keyArr.length;
+      function saveJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Ignore quota errors
+        }
+      }
 
-          keyArr.forEach(([id, data]) => {
-            const date = new Date(data.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-            const maskedKey = data.key.substring(0, 12) + '••••••••••••••••';
-            
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50 transition-colors group';
-            tr.innerHTML = `
-              <td class="px-6 lg:px-8 py-4 lg:py-5">
-                <div class="font-bold text-slate-900 mb-1.5">${data.name}</div>
-                <div class="flex items-center gap-2">
-                  <code class="text-xs bg-slate-100 px-2.5 py-1 rounded-md text-slate-700 border border-slate-200 font-mono tracking-wide truncate max-w-[150px] sm:max-w-none">${maskedKey}</code>
-                  <button onclick="window.copyText('${data.key}')" class="text-slate-400 hover:text-brand-600 transition-colors bg-white border border-slate-200 rounded-md p-1.5 shadow-sm" title="Copy full key">
-                    <i class="fa-regular fa-copy text-xs"></i>
-                  </button>
-                </div>
-              </td>
-              <td class="px-6 lg:px-8 py-4 lg:py-5 text-xs sm:text-sm font-medium text-slate-500">${date}</td>
-              <td class="px-6 lg:px-8 py-4 lg:py-5 text-right">
-                <button onclick="deleteKey('${id}')" class="text-slate-400 hover:text-red-500 transition-colors p-2 bg-white border border-slate-200 rounded-lg shadow-sm hover:border-red-200 hover:bg-red-50">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
-              </td>
-            `;
-            tbody.appendChild(tr);
+      function sanitizeFilename(name) {
+        const clean = String(name || 'video.mp4')
+          .replace(/[^a-zA-Z0-9._-]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return /\.(mp4|mkv|webm|m3u8)$/i.test(clean) ? clean : `${clean || 'video'}.mp4`;
+      }
+
+      function showToast(msg, tone = 'info') {
+        const colors = {
+          info: 'border-cyan-400/40 text-cyan-100 bg-slate-900/95',
+          success: 'border-emerald-400/40 text-emerald-100 bg-slate-900/95',
+          warn: 'border-amber-400/40 text-amber-100 bg-slate-900/95',
+          error: 'border-rose-400/40 text-rose-100 bg-slate-900/95'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto glass-strong border ${colors[tone] || colors.info} px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium shadow-xl transition`;
+        el.textContent = msg;
+        $('toast-container').appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 3400);
+      }
+
+      // Defensive API Response Normalization
+      function normalizeItem(raw = {}) {
+        const id = String(raw.id || raw.subjectId || raw._id || raw.slug || raw.title || Math.random().toString(36).slice(2, 8));
+        const title = raw.title || raw.name || raw.subjectName || 'Untitled';
+        const poster = raw.poster || raw.cover || raw.image || raw.thumbnail || raw.posterUrl ||
+          `https://placehold.co/400x600/111520/00e5ff?text=${encodeURIComponent(title.slice(0, 18))}`;
+        const backdrop = raw.backdrop || raw.banner || raw.coverUrl || poster;
+        const rawType = String(raw.type || raw.subjectType || raw.category || raw.tab || '').toLowerCase();
+        let type = 'movie';
+        if (rawType.includes('anim') || rawType.includes('manga')) type = 'animation';
+        else if (rawType.includes('tv') || rawType.includes('series') || rawType.includes('show')) type = 'tv';
+
+        const castArr = Array.isArray(raw.cast)
+          ? raw.cast.map((c) => (typeof c === 'string' ? c : c?.name)).filter(Boolean)
+          : [];
+
+        let seasons = [];
+        if (Array.isArray(raw.seasons) && raw.seasons.length) {
+          seasons = raw.seasons.map((s, idx) => {
+            const seasonNum = Number(s.season ?? s.seasonNumber ?? s.number ?? idx + 1);
+            const epCount = Number(s.episodeCount ?? s.episodesCount ?? (Array.isArray(s.episodes) ? s.episodes.length : 6)) || 6;
+            const episodes = Array.isArray(s.episodes) && s.episodes.length
+              ? s.episodes.map((e, eIdx) => Number(typeof e === 'object' ? (e.episode ?? e.ep ?? eIdx + 1) : e))
+              : Array.from({ length: Math.min(epCount, 24) }, (_, i) => i + 1);
+            return { season: seasonNum, episodes };
+          });
+        } else if (type === 'tv' || type === 'animation') {
+          seasons = [{ season: 1, episodes: [1, 2, 3, 4, 5, 6] }];
+        }
+
+        return {
+          id,
+          subjectId: raw.subjectId || id,
+          slug: raw.slug || '',
+          title,
+          type,
+          year: String(raw.year || raw.releaseDate || raw.releaseYear || '').slice(0, 4) || '2025',
+          rating: String(raw.rating || raw.imdbRating || raw.score || '8.0'),
+          poster,
+          backdrop,
+          synopsis: raw.synopsis || raw.description || raw.overview || 'Synopsis unavailable from API.',
+          cast: castArr.length ? castArr.join(', ') : (raw.castText || 'Cast info unavailable'),
+          trailerUrl: raw.trailerUrl || raw.trailer || '',
+          seasons
+        };
+      }
+
+      function extractList(payload) {
+        if (!payload) return [];
+        if (Array.isArray(payload)) return payload;
+        const candidates = [
+          payload.items, payload.list, payload.results, payload.records,
+          payload.data?.items, payload.data?.list, payload.data?.results, payload.data
+        ];
+        for (const c of candidates) {
+          if (Array.isArray(c)) return c;
+        }
+        return [];
+      }
+
+      // API Fetch Wrapper
+      async function apiGet(path, params = {}, timeoutMs = 9000) {
+        const url = new URL(`${state.apiBase}${path}`);
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+        });
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url.toString(), { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          try {
+            return JSON.parse(text);
+          } catch {
+            return { raw: text };
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      }
+
+      function setFallbackMode(active, reason = '') {
+        state.isFallbackMode = active;
+        $('fallback-banner').classList.toggle('hidden', !active);
+        if (reason) $('fallback-reason').textContent = reason;
+        const dot = $('api-status-dot');
+        dot.className = active
+          ? 'w-2 h-2 rounded-full bg-amber-400'
+          : 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+
+      // Card Renderer
+      function createCard(item, compact = false) {
+        const inList = state.myList.some((x) => x.id === item.id);
+        const card = document.createElement('div');
+        card.className = `poster-card group relative rounded-2xl overflow-hidden bg-card border border-white/10 cursor-pointer select-none ${
+          compact ? 'w-36 sm:w-44 shrink-0' : 'w-full'
+        }`;
+
+        card.innerHTML = `
+          <div class="aspect-[2/3] w-full overflow-hidden bg-slate-900 relative">
+            <img src="${item.poster}" alt="${item.title.replace(/"/g, '&quot;')}" loading="lazy"
+              onerror="this.onerror=null;this.src='https://placehold.co/400x600/111520/00e5ff?text=No+Poster';"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="poster-overlay absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent p-3 flex flex-col justify-end gap-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-semibold">★ ${item.rating}</span>
+                <span class="text-slate-300 uppercase font-medium">${item.type}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-action="play" class="flex-1 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs">▶ Play</button>
+                <button data-action="save" class="px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">${inList ? '✓' : '+'}</button>
+              </div>
+            </div>
+          </div>
+          <div class="p-2.5">
+            <h3 class="text-xs sm:text-sm font-semibold text-white truncate">${item.title}</h3>
+            <p class="text-[11px] text-slate-400">${item.year} • ${item.type.toUpperCase()}</p>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          const action = e.target?.dataset?.action;
+          if (action === 'play') {
+            e.stopPropagation();
+            openPlayer(item, 1, 1);
+          } else if (action === 'save') {
+            e.stopPropagation();
+            toggleMyList(item);
+            renderAllVisibleLists();
+          } else {
+            openDetail(item);
+          }
+        });
+
+        return card;
+      }
+
+      function renderSkeletonRow(container, count = 6) {
+        container.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const s = document.createElement('div');
+          s.className = 'w-36 sm:w-44 shrink-0 rounded-2xl overflow-hidden border border-white/5 bg-card';
+          s.innerHTML = '<div class="aspect-[2/3] shimmer"></div><div class="p-2.5 space-y-2"><div class="h-3 shimmer rounded"></div><div class="h-2.5 w-1/2 shimmer rounded"></div></div>';
+          container.appendChild(s);
+        }
+      }
+
+      // Hero Carousel
+      function renderHero() {
+        const items = state.heroItems.length ? state.heroItems : DEMO_ITEMS.slice(0, 3);
+        const slidesEl = $('hero-slides');
+        const dotsEl = $('hero-dots');
+        slidesEl.innerHTML = '';
+        dotsEl.innerHTML = '';
+
+        items.forEach((item, idx) => {
+          const slide = document.createElement('div');
+          slide.className = `absolute inset-0 transition-opacity duration-500 ${idx === state.heroIndex ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'}`;
+          slide.innerHTML = `
+            <img src="${item.backdrop}" alt="${item.title}"
+              onerror="this.onerror=null;this.src='https://placehold.co/1280x720/090b10/00e5ff?text=CineZone';"
+              class="w-full h-full object-cover" />
+            <div class="hero-vignette absolute inset-0"></div>
+            <div class="relative z-10 h-full flex flex-col justify-end p-6 sm:p-10 lg:p-12 max-w-2xl space-y-4">
+              <div class="flex items-center gap-2 text-xs font-semibold">
+                <span class="px-2.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/40 uppercase">${item.type}</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">★ ${item.rating}</span>
+                <span class="text-slate-300">${item.year}</span>
+              </div>
+              <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">${item.title}</h1>
+              <p class="text-sm sm:text-base text-slate-200 line-clamp-3">${item.synopsis}</p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button data-hero-play="${idx}" class="px-6 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 transition">▶ Play Now</button>
+                <button data-hero-detail="${idx}" class="px-5 py-3 rounded-xl glass hover:bg-white/15 text-white font-semibold text-sm transition">Details &amp; Trailer</button>
+                <button data-hero-save="${idx}" class="px-4 py-3 rounded-xl glass hover:bg-white/15 text-white font-semibold text-sm transition">${state.myList.some((x) => x.id === item.id) ? '✓ In My List' : '+ My List'}</button>
+              </div>
+            </div>
+          `;
+          slidesEl.appendChild(slide);
+
+          const dot = document.createElement('button');
+          dot.className = `h-2 rounded-full transition-all ${idx === state.heroIndex ? 'w-7 bg-cyan-400' : 'w-2 bg-white/40 hover:bg-white/70'}`;
+          dot.addEventListener('click', () => {
+            state.heroIndex = idx;
+            renderHero();
+          });
+          dotsEl.appendChild(dot);
+        });
+
+        slidesEl.querySelectorAll('[data-hero-play]').forEach((btn) => {
+          btn.addEventListener('click', () => openPlayer(items[Number(btn.dataset.heroPlay)], 1, 1));
+        });
+        slidesEl.querySelectorAll('[data-hero-detail]').forEach((btn) => {
+          btn.addEventListener('click', () => openDetail(items[Number(btn.dataset.heroDetail)]));
+        });
+        slidesEl.querySelectorAll('[data-hero-save]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleMyList(items[Number(btn.dataset.heroSave)]);
+            renderHero();
+            renderMyList();
+          });
+        });
+
+        clearInterval(state.heroTimer);
+        state.heroTimer = setInterval(() => {
+          state.heroIndex = (state.heroIndex + 1) % items.length;
+          renderHero();
+        }, 7000);
+      }
+
+      // Home Data Loading
+      async function loadHome() {
+        renderSkeletonRow($('trending-row'));
+        renderSkeletonRow($('movies-row'));
+        renderSkeletonRow($('tv-row'));
+        renderSkeletonRow($('anime-row'));
+
+        try {
+          const [homeRes, moviesRes, tvRes, animRes] = await Promise.allSettled([
+            apiGet('/api/home'),
+            apiGet('/api/catalog', { tab: 'movies', page: 1, perPage: 16, sort: 'NEWEST' }),
+            apiGet('/api/catalog', { tab: 'tv', page: 1, perPage: 16, sort: 'NEWEST' }),
+            apiGet('/api/catalog', { tab: 'animation', page: 1, perPage: 16, sort: 'NEWEST' })
+          ]);
+
+          const homeData = homeRes.status === 'fulfilled' ? homeRes.value : null;
+          const anySuccess = [homeRes, moviesRes, tvRes, animRes].some((r) => r.status === 'fulfilled');
+
+          if (!anySuccess) {
+            throw new Error('All home API endpoints failed');
+          }
+
+          setFallbackMode(false);
+
+          const heroRaw = extractList(homeData?.hero || homeData?.banner || homeData?.featured || homeData);
+          const trendingRaw = extractList(homeData?.trending || homeData?.sections?.trending || homeData);
+
+          const movies = moviesRes.status === 'fulfilled' ? extractList(moviesRes.value).map(normalizeItem) : [];
+          const tv = tvRes.status === 'fulfilled' ? extractList(tvRes.value).map(normalizeItem) : [];
+          const anime = animRes.status === 'fulfilled' ? extractList(animRes.value).map(normalizeItem) : [];
+          const trending = trendingRaw.length ? trendingRaw.map(normalizeItem) : [...movies.slice(0, 6), ...tv.slice(0, 6)];
+
+          state.heroItems = (heroRaw.length ? heroRaw.map(normalizeItem) : trending).slice(0, 5);
+          state.homeSections = {
+            trending: trending.length ? trending : DEMO_ITEMS,
+            movies: movies.length ? movies : DEMO_ITEMS.filter((x) => x.type === 'movie'),
+            tv: tv.length ? tv : DEMO_ITEMS.filter((x) => x.type === 'tv'),
+            anime: anime.length ? anime : DEMO_ITEMS.filter((x) => x.type === 'animation')
+          };
+        } catch (err) {
+          setFallbackMode(true, `Could not reach ${state.apiBase} (${err.message}). Showing sample catalog.`);
+          state.heroItems = DEMO_ITEMS.slice(0, 3);
+          state.homeSections = {
+            trending: DEMO_ITEMS,
+            movies: DEMO_ITEMS.filter((x) => x.type === 'movie'),
+            tv: DEMO_ITEMS.filter((x) => x.type === 'tv'),
+            anime: DEMO_ITEMS.filter((x) => x.type === 'animation')
+          };
+        }
+
+        state.heroIndex = 0;
+        renderHero();
+        fillRow($('trending-row'), state.homeSections.trending);
+        fillRow($('movies-row'), state.homeSections.movies);
+        fillRow($('tv-row'), state.homeSections.tv);
+        fillRow($('anime-row'), state.homeSections.anime);
+        renderHistory();
+      }
+
+      function fillRow(container, items) {
+        container.innerHTML = '';
+        items.forEach((item) => container.appendChild(createCard(item, true)));
+      }
+
+      // Catalog Browser
+      async function loadCatalog() {
+        const grid = $('catalog-grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < 12; i++) {
+          const s = document.createElement('div');
+          s.className = 'aspect-[2/3] rounded-2xl shimmer';
+          grid.appendChild(s);
+        }
+
+        try {
+          const data = await apiGet('/api/catalog', {
+            tab: state.catalog.tab,
+            page: state.catalog.page,
+            perPage: state.catalog.perPage,
+            sort: state.catalog.sort
+          });
+          const items = extractList(data).map(normalizeItem);
+          state.catalog.items = items.length ? items : DEMO_ITEMS;
+        } catch {
+          setFallbackMode(true);
+          state.catalog.items = DEMO_ITEMS;
+        }
+
+        grid.innerHTML = '';
+        state.catalog.items.forEach((item) => grid.appendChild(createCard(item, false)));
+        $('catalog-page-info').textContent = `Page ${state.catalog.page}`;
+        $('catalog-prev').disabled = state.catalog.page <= 1;
+      }
+
+      // Search & Autocomplete
+      let suggestTimer = null;
+      function handleSuggestInput() {
+        const q = $('search-input').value.trim();
+        $('clear-search-btn').classList.toggle('hidden', !q);
+        clearTimeout(suggestTimer);
+        if (q.length < 2) {
+          $('suggest-dropdown').classList.add('hidden');
+          return;
+        }
+        suggestTimer = setTimeout(async () => {
+          try {
+            const data = await apiGet('/api/suggest', { q }, 5000);
+            const list = extractList(data).map(normalizeItem).slice(0, 7);
+            renderSuggestions(list, q);
+          } catch {
+            const local = DEMO_ITEMS.filter((x) => x.title.toLowerCase().includes(q.toLowerCase()));
+            renderSuggestions(local, q);
+          }
+        }, 220);
+      }
+
+      function renderSuggestions(items, q) {
+        const box = $('suggest-dropdown');
+        if (!items.length) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.innerHTML = '';
+        items.forEach((item) => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 hover:bg-white/10 text-left transition';
+          row.innerHTML = `
+            <img src="${item.poster}" class="w-9 h-12 object-cover rounded-lg bg-slate-900 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-white truncate">${item.title}</div>
+              <div class="text-[11px] text-slate-400">${item.year} • ${item.type.toUpperCase()}</div>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            box.classList.add('hidden');
+            openDetail(item);
+          });
+          box.appendChild(row);
+        });
+        const fullBtn = document.createElement('button');
+        fullBtn.type = 'button';
+        fullBtn.className = 'w-full px-3.5 py-2.5 bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 text-xs font-semibold text-center border-t border-white/10';
+        fullBtn.textContent = `Search all results for "${q}"`;
+        fullBtn.addEventListener('click', () => {
+          box.classList.add('hidden');
+          runSearch(q, 1);
+        });
+        box.appendChild(fullBtn);
+        box.classList.remove('hidden');
+      }
+
+      async function runSearch(query, page = 1) {
+        state.search.query = query;
+        state.search.page = page;
+        showView('search');
+        $('search-meta').textContent = `Searching for "${query}"...`;
+        $('search-grid').innerHTML = '';
+
+        try {
+          const data = await apiGet('/api/search', { q: query, page });
+          const items = extractList(data).map(normalizeItem);
+          state.search.items = items;
+        } catch {
+          state.search.items = DEMO_ITEMS.filter((x) => x.title.toLowerCase().includes(query.toLowerCase()));
+        }
+
+        $('search-meta').textContent = `${state.search.items.length} results for "${query}"`;
+        $('search-page-label').textContent = `Page ${page}`;
+        $('search-prev-page').disabled = page <= 1;
+        const grid = $('search-grid');
+        grid.innerHTML = '';
+        if (!state.search.items.length) {
+          grid.innerHTML = '<p class="col-span-full text-sm text-slate-400 py-8 text-center">No matching titles found.</p>';
+          return;
+        }
+        state.search.items.forEach((item) => grid.appendChild(createCard(item, false)));
+      }
+
+      // Navigation
+      function showView(view) {
+        state.activeNav = view;
+        $('hero-section').classList.toggle('hidden', view !== 'home');
+        $('home-sections').classList.toggle('hidden', view !== 'home');
+        $('search-section').classList.toggle('hidden', view !== 'search');
+        $('catalog-section').classList.toggle('hidden', !['trending', 'movies', 'tv', 'anime'].includes(view));
+        $('mylist-section').classList.toggle('hidden', view !== 'mylist');
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.nav === view;
+          btn.className = btn.className.replace(/text-white bg-white\/10|text-slate-300 hover:text-white hover:bg-white\/5/g, '').trim();
+          btn.classList.add(...(active ? ['text-white', 'bg-white/10'] : ['text-slate-300', 'hover:text-white', 'hover:bg-white/5']));
+        });
+
+        if (['trending', 'movies', 'tv', 'anime'].includes(view)) {
+          const map = { trending: 'movies', movies: 'movies', tv: 'tv', anime: 'animation' };
+          state.catalog.tab = map[view];
+          state.catalog.sort = view === 'trending' ? 'POPULAR' : 'NEWEST';
+          state.catalog.page = 1;
+          $('catalog-sort').value = state.catalog.sort;
+          $('catalog-title').textContent =
+            view === 'trending' ? 'Trending Catalog' :
+            view === 'movies' ? 'Movies Catalog' :
+            view === 'tv' ? 'TV Series Catalog' : 'Anime & Animation Catalog';
+          syncCatalogTabs();
+          loadCatalog();
+        } else if (view === 'mylist') {
+          renderMyList();
+        }
+      }
+
+      function syncCatalogTabs() {
+        document.querySelectorAll('.cat-tab').forEach((btn) => {
+          const active = btn.dataset.tab === state.catalog.tab;
+          btn.className = active
+            ? 'cat-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400 text-slate-950'
+            : 'cat-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+        });
+      }
+
+      // My List & Watch History
+      function toggleMyList(item) {
+        const idx = state.myList.findIndex((x) => x.id === item.id);
+        if (idx >= 0) {
+          state.myList.splice(idx, 1);
+          showToast(`Removed "${item.title}" from My List`, 'info');
+        } else {
+          state.myList.unshift(item);
+          showToast(`Added "${item.title}" to My List`, 'success');
+        }
+        saveJson(STORAGE_KEYS.MY_LIST, state.myList);
+      }
+
+      function recordHistory(item, se = 1, ep = 1) {
+        const entry = { ...item, lastSeason: se, lastEpisode: ep, watchedAt: Date.now() };
+        state.history = [entry, ...state.history.filter((x) => x.id !== item.id)].slice(0, 18);
+        saveJson(STORAGE_KEYS.HISTORY, state.history);
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const sec = $('history-section');
+        const row = $('history-row');
+        if (!state.history.length) {
+          sec.classList.add('hidden');
+          return;
+        }
+        sec.classList.remove('hidden');
+        row.innerHTML = '';
+        state.history.forEach((item) => row.appendChild(createCard(item, true)));
+      }
+
+      function renderMyList() {
+        const grid = $('mylist-grid');
+        grid.innerHTML = '';
+        if (!state.myList.length) {
+          grid.innerHTML = '<p class="col-span-full text-sm text-slate-400 py-10 text-center">Your list is empty. Add titles from Home, Catalog, or Detail view.</p>';
+          return;
+        }
+        state.myList.forEach((item) => grid.appendChild(createCard(item, false)));
+      }
+
+      function renderAllVisibleLists() {
+        renderHistory();
+        renderMyList();
+      }
+
+      // Detail Modal
+      async function openDetail(item) {
+        state.currentDetail = item;
+        state.currentEpisode = { season: item.lastSeason || 1, episode: item.lastEpisode || 1 };
+
+        $('detail-modal').classList.remove('hidden');
+        $('detail-trailer-box').classList.add('hidden');
+        $('detail-trailer-iframe').src = '';
+        $('detail-title').textContent = item.title;
+        $('detail-synopsis').textContent = item.synopsis;
+        $('detail-rating').textContent = `★ ${item.rating}`;
+        $('detail-year').textContent = item.year;
+        $('detail-type').textContent = item.type;
+        $('detail-poster').src = item.poster;
+        $('detail-backdrop').src = item.backdrop;
+        $('detail-cast').textContent = item.cast;
+        syncDetailMyListButton();
+
+        try {
+          const res = await apiGet('/api/detail', { id: item.id, slug: item.slug });
+          const raw = res?.data || res;
+          if (raw && (raw.title || raw.name || raw.seasons || raw.synopsis)) {
+            const enriched = normalizeItem({ ...item, ...raw });
+            state.currentDetail = enriched;
+            $('detail-title').textContent = enriched.title;
+            $('detail-synopsis').textContent = enriched.synopsis;
+            $('detail-rating').textContent = `★ ${enriched.rating}`;
+            $('detail-year').textContent = enriched.year;
+            $('detail-poster').src = enriched.poster;
+            $('detail-backdrop').src = enriched.backdrop;
+            $('detail-cast').textContent = enriched.cast;
+          }
+        } catch {
+          // Keep normalized item data
+        }
+
+        renderSeasonsEpisodes(state.currentDetail);
+      }
+
+      function syncDetailMyListButton() {
+        const item = state.currentDetail;
+        if (!item) return;
+        const saved = state.myList.some((x) => x.id === item.id);
+        $('detail-mylist-btn').textContent = saved ? '✓ In My List' : '+ My List';
+      }
+
+      function renderSeasonsEpisodes(item) {
+        const wrap = $('detail-episodes-wrap');
+        if (!item.seasons || !item.seasons.length || item.type === 'movie') {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        const sel = $('season-select');
+        sel.innerHTML = '';
+        item.seasons.forEach((s, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = `Season ${s.season}`;
+          sel.appendChild(opt);
+        });
+        const drawEpisodes = (seasonIdx) => {
+          const s = item.seasons[seasonIdx] || item.seasons[0];
+          const grid = $('episodes-grid');
+          grid.innerHTML = '';
+          s.episodes.forEach((ep) => {
+            const btn = document.createElement('button');
+            btn.className = 'px-3 py-2 rounded-xl glass hover:bg-cyan-400/20 hover:border-cyan-400/50 text-xs font-semibold text-white transition';
+            btn.textContent = `Ep ${ep}`;
+            btn.addEventListener('click', () => openPlayer(item, s.season, ep));
+            grid.appendChild(btn);
+          });
+        };
+        sel.onchange = () => drawEpisodes(Number(sel.value));
+        drawEpisodes(0);
+      }
+
+      // Video Player & Stream Resolver
+      function destroyHls() {
+        if (state.player.hls) {
+          state.player.hls.destroy();
+          state.player.hls = null;
+        }
+      }
+
+      async function openPlayer(item, se = 1, ep = 1) {
+        state.player.item = item;
+        state.currentEpisode = { season: se, episode: ep };
+        recordHistory(item, se, ep);
+
+        $('player-modal').classList.remove('hidden');
+        $('player-title').textContent = item.title;
+        $('player-subtitle').textContent = item.type === 'movie' ? 'Movie Stream' : `Season ${se} • Episode ${ep}`;
+        $('player-loader').classList.remove('hidden');
+        $('player-status-text').textContent = 'Resolving stream sources via /api/stream...';
+        $('source-switcher').innerHTML = '';
+        $('subtitle-select').innerHTML = '<option value="">Off</option>';
+
+        const video = $('video-player');
+        destroyHls();
+        video.removeAttribute('src');
+        video.load();
+
+        let sources = [];
+        let subtitles = [];
+
+        try {
+          const data = await apiGet('/api/stream', {
+            subjectId: item.subjectId || item.id,
+            slug: item.slug,
+            title: item.title,
+            se,
+            ep,
+            mp4Only: 0
+          });
+          const rawList = extractList(data?.sources || data?.streams || data);
+          rawList.forEach((s, idx) => {
+            const url = typeof s === 'string' ? s : (s.url || s.streamUrl || s.src || s.link);
+            if (url) {
+              sources.push({
+                label: (typeof s === 'object' && (s.quality || s.label || s.name)) || `Source ${idx + 1}`,
+                url,
+                type: url.includes('.m3u8') ? 'hls' : 'mp4'
+              });
+            }
+          });
+          if (data?.hlsUrl) sources.unshift({ label: 'HLS', url: data.hlsUrl, type: 'hls' });
+          if (data?.mp4Url) sources.push({ label: 'MP4', url: data.mp4Url, type: 'mp4' });
+          subtitles = Array.isArray(data?.subtitles) ? data.subtitles : [];
+        } catch {
+          // Will try fallback below
+        }
+
+        if (!sources.length) {
+          sources = [{ label: 'Sample Demo Stream', url: DEMO_STREAM_URL, type: 'mp4' }];
+          showToast('Using demo preview stream (API stream unavailable)', 'warn');
+        }
+
+        state.player.sources = sources;
+        renderSourceSwitcher(sources);
+        renderSubtitles(subtitles);
+        playSourceAt(0);
+      }
+
+      async function runVidoraFallback() {
+        const item = state.player.item;
+        if (!item) return;
+        $('player-loader').classList.remove('hidden');
+        $('player-status-text').textContent = 'Querying /api/vidora fallback...';
+        try {
+          const isSeries = item.type === 'movie' ? 0 : 1;
+          const data = await apiGet('/api/vidora', {
+            title: item.title,
+            isSeries,
+            season: state.currentEpisode.season,
+            episode: state.currentEpisode.episode
+          });
+          const url = data?.url || data?.streamUrl || data?.data?.url || extractList(data)[0]?.url;
+          if (!url) throw new Error('No Vidora URL returned');
+          state.player.sources.unshift({ label: 'Vidora Fallback', url, type: url.includes('.m3u8') ? 'hls' : 'mp4' });
+          renderSourceSwitcher(state.player.sources);
+          playSourceAt(0);
+          showToast('Loaded Vidora fallback stream', 'success');
+        } catch (err) {
+          $('player-loader').classList.add('hidden');
+          showToast(`Vidora fallback failed: ${err.message}`, 'error');
+        }
+      }
+
+      function renderSourceSwitcher(sources) {
+        const wrap = $('source-switcher');
+        wrap.innerHTML = '';
+        sources.forEach((src, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'px-3 py-1.5 rounded-lg border text-xs font-semibold transition';
+          btn.textContent = src.label;
+          btn.addEventListener('click', () => playSourceAt(idx));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function playSourceAt(idx) {
+        const src = state.player.sources[idx];
+        if (!src) return;
+        state.player.activeSourceIndex = idx;
+
+        Array.from($('source-switcher').children).forEach((btn, i) => {
+          btn.className = i === idx
+            ? 'px-3 py-1.5 rounded-lg border border-cyan-400 bg-cyan-400/20 text-cyan-200 text-xs font-semibold'
+            : 'px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-slate-300 text-xs font-semibold';
+        });
+
+        const video = $('video-player');
+        destroyHls();
+        $('player-loader').classList.remove('hidden');
+        $('player-status-text').textContent = `Loading ${src.label}...`;
+
+        const isHls = src.type === 'hls' || src.url.includes('.m3u8');
+        if (isHls && window.Hls && window.Hls.isSupported()) {
+          const hls = new window.Hls();
+          state.player.hls = hls;
+          hls.loadSource(src.url);
+          hls.attachMedia(video);
+          hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+            $('player-loader').classList.add('hidden');
+            video.play().catch(() => {});
+          });
+          hls.on(window.Hls.Events.ERROR, () => {
+            $('player-status-text').textContent = 'HLS playback error; try another source or Vidora fallback.';
           });
         } else {
-          countEl.innerText = '0';
-          noKeys.classList.remove('hidden');
+          video.src = src.url;
+          video.oncanplay = () => {
+            $('player-loader').classList.add('hidden');
+            video.play().catch(() => {});
+          };
+          video.onerror = () => {
+            $('player-loader').classList.add('hidden');
+            showToast('Stream playback error. Try Vidora Fallback.', 'warn');
+          };
         }
-      } catch (e) {
-        console.error("Error fetching keys", e);
-        loader.classList.add('hidden');
       }
-    }
 
-    // --- API Tester / Sandbox Logic ---
-    function extractArray(data) {
-      if (Array.isArray(data)) return data;
-      if (!data) return [];
-      const keys = ['results', 'items', 'list', 'data', 'subjects'];
-      for (let k of keys) {
-        if (Array.isArray(data[k])) return data[k];
-      }
-      return [];
-    }
+      function renderSubtitles(subs) {
+        const video = $('video-player');
+        Array.from(video.querySelectorAll('track')).forEach((t) => t.remove());
+        const sel = $('subtitle-select');
+        sel.innerHTML = '<option value="">Off</option>';
 
-    window.executeTestSearch = async () => {
-      const query = document.getElementById('test-search-query').value.trim();
-      const apiKey = document.getElementById('test-api-key').value.trim();
-      const output = document.getElementById('test-json-output');
-      const resultsDiv = document.getElementById('test-search-results');
-      
-      if (!apiKey) {
-         alert('Please enter an API Key first.');
-         document.getElementById('test-api-key').focus();
-         return;
-      }
-      if (!query) {
-         alert('Please enter a search query (e.g. Inception or Anime).');
-         return;
-      }
-      
-      output.innerText = 'Searching...\nFetching from /proxy-api/api/search...';
-      resultsDiv.innerHTML = '';
-      
-      try {
-        const res = await fetch(`/proxy-api/api/search?q=${encodeURIComponent(query)}&apikey=${apiKey}`, { method: 'GET' });
-        const data = await res.json();
-        
-        output.innerText = JSON.stringify(data, null, 2);
-        
-        const arr = extractArray(data);
-        if (arr.length > 0) {
-          resultsDiv.innerHTML = '<p class="text-xs text-slate-500 mb-3">Select a title below to fetch its secure video proxy data:</p>';
-          arr.slice(0, 5).forEach(item => {
-             const btn = document.createElement('button');
-             btn.className = 'w-full text-left p-3 text-sm font-semibold bg-slate-100 hover:bg-brand-50 border border-slate-200 hover:border-brand-200 rounded-xl mb-2 truncate transition-colors flex items-center gap-2';
-             btn.innerHTML = `<span class="bg-slate-800 text-white text-[10px] px-2 py-0.5 rounded uppercase">${item.type || 'movie'}</span> <span class="truncate">${item.title}</span>`;
-             btn.onclick = () => window.executeTestStream(item);
-             resultsDiv.appendChild(btn);
+        subs.forEach((sub, idx) => {
+          const url = sub.url || sub.src;
+          if (!url) return;
+          const label = sub.label || sub.lang || `Track ${idx + 1}`;
+          const track = document.createElement('track');
+          track.kind = 'subtitles';
+          track.label = label;
+          track.src = url;
+          video.appendChild(track);
+
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = label;
+          sel.appendChild(opt);
+        });
+
+        sel.onchange = () => {
+          const chosen = Number(sel.value);
+          Array.from(video.textTracks).forEach((t, i) => {
+            t.mode = (!Number.isNaN(chosen) && sel.value !== '' && i === chosen) ? 'showing' : 'disabled';
           });
-        } else {
-           resultsDiv.innerHTML = '<p class="text-xs text-rose-500">No results found.</p>';
+        };
+      }
+
+      function triggerDownload() {
+        const src = state.player.sources[state.player.activeSourceIndex];
+        const item = state.player.item;
+        if (!src?.url) {
+          showToast('No stream URL available to download', 'warn');
+          return;
         }
-      } catch (err) {
-        output.innerText = 'Error fetching search:\n\n' + err.message;
+        const safeName = sanitizeFilename(`${item?.title || 'video'}_S${state.currentEpisode.season}E${state.currentEpisode.episode}.mp4`);
+        const dlUrl = `${state.apiBase}/api/download?url=${encodeURIComponent(src.url)}&name=${encodeURIComponent(safeName)}`;
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = safeName;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Download started: ${safeName}`, 'success');
       }
-    };
 
-    window.executeTestStream = async (item) => {
-      const apiKey = document.getElementById('test-api-key').value.trim();
-      const output = document.getElementById('test-json-output');
-      
-      if (!apiKey) {
-         alert('Please enter your API Key in Step 1 to test proxy streaming.');
-         document.getElementById('test-api-key').focus();
-         return;
+      // Diagnostics Modal
+      async function openDiagnostics() {
+        $('diag-modal').classList.remove('hidden');
+        $('api-base-input').value = state.apiBase;
+        $('diag-health').textContent = 'Checking /health...';
+        $('diag-endpoints').textContent = 'Loading /api/endpoints...';
+        $('diag-mode').textContent = state.isFallbackMode ? 'Fallback / Demo Mode' : 'Connected to VPS API';
+
+        try {
+          const h = await apiGet('/health', {}, 5000);
+          $('diag-health').textContent = JSON.stringify(h, null, 2);
+          setFallbackMode(false);
+          $('diag-mode').textContent = 'Connected to VPS API';
+        } catch (err) {
+          $('diag-health').textContent = `Error: ${err.message}`;
+          setFallbackMode(true);
+          $('diag-mode').textContent = 'Fallback / Demo Mode';
+        }
+
+        try {
+          const ep = await apiGet('/api/endpoints', {}, 5000);
+          $('diag-endpoints').textContent = JSON.stringify(ep, null, 2);
+        } catch (err) {
+          $('diag-endpoints').textContent = `Could not fetch /api/endpoints: ${err.message}`;
+        }
       }
-      
-      output.innerText = `Resolving raw sources for ${item.title}...\nThis free metadata fetch does not deduct wallet funds.`;
-      
-      try {
-         const typeRoute = (item.type === 'tv' || item.detailPath.includes('/tv/')) ? 'tv' : 'movie';
-         let sourceUrl = `/proxy-api/api/${typeRoute}?id=${encodeURIComponent(item.detailPath)}&apikey=${apiKey}`;
-         if (typeRoute === 'tv') sourceUrl += '&season=1&episode=1';
-         
-         let srcRes = await fetch(sourceUrl, { method: 'GET' });
-         let srcData = await srcRes.json();
-         
-         // Auto-Retry if the API states this is actually a TV show
-         if (srcData.error && srcData.error.includes('This subject is a tv')) {
-            output.innerText += `\n\n>> Auto-retrying as TV Show...`;
-            sourceUrl = `/proxy-api/api/tv?id=${encodeURIComponent(item.detailPath)}&season=1&episode=1&apikey=${apiKey}`;
-            srcRes = await fetch(sourceUrl, { method: 'GET' });
-            srcData = await srcRes.json();
-         }
 
-         if (srcData.error) {
-            output.innerText += `\n\nError from endpoint:\n\n${JSON.stringify(srcData, null, 2)}`;
+      // Event Wiring
+      function bindEvents() {
+        $('brand-home-btn').addEventListener('click', () => showView('home'));
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => showView(btn.dataset.nav));
+        });
+        document.querySelectorAll('[data-jump-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => showView(btn.dataset.jumpNav));
+        });
+
+        $('hero-prev').addEventListener('click', () => {
+          const len = state.heroItems.length || 1;
+          state.heroIndex = (state.heroIndex - 1 + len) % len;
+          renderHero();
+        });
+        $('hero-next').addEventListener('click', () => {
+          const len = state.heroItems.length || 1;
+          state.heroIndex = (state.heroIndex + 1) % len;
+          renderHero();
+        });
+
+        // Search
+        $('search-input').addEventListener('input', handleSuggestInput);
+        $('clear-search-btn').addEventListener('click', () => {
+          $('search-input').value = '';
+          $('clear-search-btn').classList.add('hidden');
+          $('suggest-dropdown').classList.add('hidden');
+          showView('home');
+        });
+        $('search-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = $('search-input').value.trim();
+          $('suggest-dropdown').classList.add('hidden');
+          if (q) runSearch(q, 1);
+        });
+        $('search-prev-page').addEventListener('click', () => runSearch(state.search.query, state.search.page - 1));
+        $('search-next-page').addEventListener('click', () => runSearch(state.search.query, state.search.page + 1));
+
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#search-input') && !e.target.closest('#suggest-dropdown')) {
+            $('suggest-dropdown').classList.add('hidden');
+          }
+        });
+
+        // Catalog
+        document.querySelectorAll('.cat-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.catalog.tab = btn.dataset.tab;
+            state.catalog.page = 1;
+            syncCatalogTabs();
+            loadCatalog();
+          });
+        });
+        $('catalog-sort').addEventListener('change', (e) => {
+          state.catalog.sort = e.target.value;
+          state.catalog.page = 1;
+          loadCatalog();
+        });
+        $('catalog-prev').addEventListener('click', () => {
+          if (state.catalog.page > 1) {
+            state.catalog.page -= 1;
+            loadCatalog();
+          }
+        });
+        $('catalog-next').addEventListener('click', () => {
+          state.catalog.page += 1;
+          loadCatalog();
+        });
+
+        // My List & History
+        $('clear-mylist-btn').addEventListener('click', () => {
+          state.myList = [];
+          saveJson(STORAGE_KEYS.MY_LIST, []);
+          renderMyList();
+          showToast('Cleared My List', 'info');
+        });
+        $('clear-history-btn').addEventListener('click', () => {
+          state.history = [];
+          saveJson(STORAGE_KEYS.HISTORY, []);
+          renderHistory();
+          showToast('Cleared watch history', 'info');
+        });
+
+        // Detail Modal
+        $('close-detail-btn').addEventListener('click', () => $('detail-modal').classList.add('hidden'));
+        $('detail-play-btn').addEventListener('click', () => {
+          if (state.currentDetail) openPlayer(state.currentDetail, state.currentEpisode.season, state.currentEpisode.episode);
+        });
+        $('detail-mylist-btn').addEventListener('click', () => {
+          if (!state.currentDetail) return;
+          toggleMyList(state.currentDetail);
+          syncDetailMyListButton();
+          renderAllVisibleLists();
+        });
+        $('detail-trailer-btn').addEventListener('click', () => {
+          const url = state.currentDetail?.trailerUrl;
+          if (!url) {
+            showToast('No trailer available for this title', 'warn');
             return;
-         }
-         
-         // Extract raw media link
-         const rawUrl = srcData.qualities?.[0]?.url || srcData.best_free?.url;
-         if (!rawUrl) {
-            output.innerText += `\n\nNo raw media URL found in the response:\n\n${JSON.stringify(srcData, null, 2)}`;
-            return;
-         }
-         
-         // 2. Generate the proxy URL (Secured)
-         const proxyUrl = `/proxy-api/stream?url=${encodeURIComponent(rawUrl)}&apikey=${apiKey}`;
-         
-         output.innerText += `\n\n// 1. Retrieved raw stream sources for ${item.title}\n\n// 2. Constructed Secure Proxy URL:\n${proxyUrl}\n\n// 3. Ping testing stream headers (Counts as 1 request)...\n`;
-         
-         // Test the headers (HEAD request) so we trigger the firewall/billing but don't download a gigabyte of video.
-         const testStreamRes = await fetch(proxyUrl, { method: 'HEAD' });
-         
-         output.innerText += `\n>> HTTP ${testStreamRes.status} ${testStreamRes.statusText}\n`;
-         
-         if (testStreamRes.ok || testStreamRes.status === 206) {
-            output.innerText += `>> SUCCESS: Stream active. Billing verified.`;
-         } else if (testStreamRes.status === 402) {
-            output.innerText += `>> BLOCKED (402): Out of funds. Free tier reached and wallet balance below ₦50.`;
-         } else if (testStreamRes.status === 403 || testStreamRes.status === 401) {
-            output.innerText += `>> BLOCKED (${testStreamRes.status}): Invalid API Key provided.`;
-         } else {
-            output.innerText += `>> WARNING: Unexpected status code from proxy server.`;
-         }
-         
-      } catch (err) {
-         output.innerText += '\n\nFetch Error:\n' + err.message;
-      }
-    };
+          }
+          $('detail-trailer-box').classList.toggle('hidden');
+          $('detail-trailer-iframe').src = url;
+        });
 
-    window.copyText = (textOrElementId) => {
-      let textToCopy = textOrElementId;
-      const el = document.getElementById(textOrElementId);
-      if(el) textToCopy = el.innerText;
-      
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        alert("Copied to clipboard!");
-      }).catch(err => console.error('Failed to copy', err));
-    };
+        // Player Modal
+        $('close-player-btn').addEventListener('click', () => {
+          destroyHls();
+          $('video-player').pause();
+          $('player-modal').classList.add('hidden');
+        });
+        $('vidora-fallback-btn').addEventListener('click', runVidoraFallback);
+        $('download-stream-btn').addEventListener('click', triggerDownload);
+
+        // Diagnostics Modal
+        $('open-diag-btn').addEventListener('click', openDiagnostics);
+        $('banner-diag-btn').addEventListener('click', openDiagnostics);
+        $('footer-diag-btn').addEventListener('click', openDiagnostics);
+        $('close-diag-btn').addEventListener('click', () => $('diag-modal').classList.add('hidden'));
+        $('retry-api-btn').addEventListener('click', () => loadHome());
+        $('save-api-base-btn').addEventListener('click', () => {
+          const next = $('api-base-input').value.trim().replace(/\/+$/, '');
+          if (!next) return;
+          state.apiBase = next;
+          try { localStorage.setItem(STORAGE_KEYS.API_BASE, next); } catch {}
+          $('footer-api-url').textContent = next;
+          openDiagnostics();
+          loadHome();
+        });
+      }
+
+      // Init
+      window.addEventListener('DOMContentLoaded', () => {
+        $('footer-api-url').textContent = state.apiBase;
+        bindEvents();
+        loadHome();
+      });
+    })();
   </script>
 </body>
 </html>
+```
